@@ -1,0 +1,38 @@
+Package: safesurvival
+Type: Package
+Title: Test Martingales for Right-Censored Data
+Version: 0.1.0
+Authors@R: c(
+    person("Tijn", "Jacobs", email = "t.jacobs@vu.nl", role = c("aut", "cre")),
+    person("Dante", "de Roos", role = "aut"))
+Description: Two-sample tests for right-censored data built from test
+    martingales, following de Roos and Jacobs (2026), "Test martingales for
+    right-censored data" <doi:10.48550/arXiv.XXXX.XXXXX>. Every admissible predictable weight
+    gives a test martingale, so the tests control the type I error at every
+    sample size and under continuous monitoring. Provides the
+    De Roos–Jacobs time-varying prequential test, oracle weights for
+    hazard-ratio families with mixtures over priors, ready-made weights for
+    proportional hazards and for delayed, waning and crossing effects, and
+    user-defined weights.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Depends: R (>= 4.1)
+Imports:
+    Rcpp (>= 1.0.0),
+    survival (>= 3.5.0),
+    stats,
+    graphics,
+    grDevices,
+    utils
+LinkingTo: Rcpp
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+URL: https://github.com/tijn-jacobs/safesurvival
+BugReports: https://github.com/tijn-jacobs/safesurvival/issues

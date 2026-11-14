@@ -1,0 +1,385 @@
+---
+title: "Two-sample survival tests with safesurvival"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Two-sample survival tests with safesurvival}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+```
+
+```{r setup}
+library(safesurvival)
+library(survival)
+```
+
+## Introduction
+
+`safesurvival` implements two-sample tests for right-censored data, as developed in de Roos and Jacobs (2026).
+The tests are based on test martingales and test the null hypothesis that the two groups have the same hazard.
+They control the type I error at every sample size, without large-sample approximations.
+This guarantee also holds under continuous monitoring: the data may be analysed after every event, and a trial may be stopped as soon as the evidence is sufficient.
+
+The function `esurvdiff(Surv(time, status) ~ group, data)` is the counterpart of `survdiff()` in the survival package.
+It also accepts the arguments `subset` and `na.action`.
+The fitted object has the methods `print()`, `summary()`, `plot()`, `lines()` and `as.data.frame()`.
+
+The evidence against the null hypothesis is measured by a test martingale $E(t)$.
+The test martingale starts at one and changes only at event times.
+Under the null hypothesis, its expectation equals one at every stopping time.
+The null hypothesis is rejected at level $\alpha$ as soon as $E(t)$ reaches $1/\alpha$.
+The p-value is $1 / \sup_t E(t)$.
+Both remain valid regardless of how often the data are inspected.
+
+Each test is defined by a weight.
+The weight at an event may depend only on the data observed before that event.
+It determines the power of the test, but not its validity.
+The optimal weight depends on the hazard ratio $\theta(t) = \alpha_2(t) / \alpha_1(t)$, where $\alpha_j$ denotes the hazard of group $j$.
+Group 1 corresponds to the first level of the grouping variable and group 2 to the second.
+A hazard ratio below one indicates a lower hazard in group 2, for example a benefit of the treatment.
+The weight and its settings must be specified before the data are seen.
+
+Section 1 compares the main tests under proportional hazards.
+Section 2 tests for a delayed effect in a synthetic trial of vitamin D.
+Section 3 points to further settings and to weights of your own.
+
+## 1. Proportional hazards
+
+We simulate trials with two arms of 200 subjects.
+The control arm has a constant hazard of one and the treatment arm a constant hazard $\theta$.
+Follow-up ends at a uniform time between one and two years.
+Subjects drop out earlier at a rate of 0.1 per year.
+
+### 1a. Under the null hypothesis
+
+We start with a treatment without effect: $\theta = 1$.
+
+```{r null-data}
+set.seed(2026)
+n     <- 200                                              # subjects per arm
+event <- c(rexp(n, rate = 1), rexp(n, rate = 1))          # control, treatment
+cens  <- pmin(runif(2 * n, 1, 2), rexp(2 * n, rate = 0.1))  # end of follow-up, dropout
+null_trial <- data.frame(time   = pmin(event, cens),
+                         status = as.integer(event <= cens),
+                         arm    = factor(rep(c("control", "treatment"), each = n)))
+table(null_trial$arm, null_trial$status)
+```
+
+The log-rank test from the survival package is our reference:
+
+```{r null-logrank}
+lr <- survdiff(Surv(time, status) ~ arm, data = null_trial)
+lr
+```
+
+We compare five weights:
+
+- The anytime-valid log-rank test of ter Schure et al. (2024) with a fixed hazard ratio, here $\theta = 0.7$.
+  It gains evidence fastest when the true hazard ratio is near 0.7.
+  It loses evidence when the true effect goes the other way.
+- The same test with a prequential estimate of $\theta$.
+  A prequential estimate uses only the events before each event and is updated after it.
+  This test needs no value for $\theta$ and is two-sided.
+- The same test with a mixture: the average of the tests over a prior on $\theta$.
+  The log-normal prior is centred at no effect, so the mixture detects a benefit as well as a harm.
+- The De Roos–Jacobs test, called the time-varying prequential test in the paper.
+  It estimates $\theta(t)$ from the recent events and averages over several window widths.
+  It assumes no shape for $\theta(t)$, so it follows a hazard ratio that changes over time.
+  It needs the planned length of follow-up `L`, which sets the widths (`?drj_widths`).
+  Fix `L` in the design, here at two years.
+- The De Roos–Jacobs estimate with the single width $h = \infty$, through `weight_ph()`.
+  All past events then count equally, and the estimate targets a constant hazard ratio.
+
+The argument `weight` chooses the test.
+The default, `weight = "drj"`, is the De Roos–Jacobs test:
+
+```{r null-fits}
+L <- 2   # planned length of follow-up
+
+fit_av_fixed <- esurvdiff(Surv(time, status) ~ arm, data = null_trial,
+                          weight = weight_av_logrank(0.7))
+fit_av_preq  <- esurvdiff(Surv(time, status) ~ arm, data = null_trial,
+                          weight = weight_av_logrank())
+fit_av_mix   <- esurvdiff(Surv(time, status) ~ arm, data = null_trial,
+                          weight = weight_ph(prior_lognormal(0, 0.5)))
+fit_drj_inf  <- esurvdiff(Surv(time, status) ~ arm, data = null_trial,
+                          weight = weight_ph())
+fit_drj      <- esurvdiff(Surv(time, status) ~ arm, data = null_trial, L = L)
+
+fit_drj
+```
+
+The print method reports the largest value of $E(t)$, its final value and the p-value.
+We collect the results of all five tests:
+
+```{r null-table}
+labels <- c("Anytime-valid log-rank, theta = 0.7", "Anytime-valid log-rank, prequential",
+            "Anytime-valid log-rank, mixture", "De Roos–Jacobs, h = Inf",
+            "De Roos–Jacobs, default")
+null_fits <- setNames(list(fit_av_fixed, fit_av_preq, fit_av_mix, fit_drj_inf, fit_drj),
+                      labels)
+
+summarise_fits <- function(fits) {
+  data.frame(test     = names(fits),
+             sup_E    = sapply(fits, function(f) f$e_supremum),
+             final_E  = sapply(fits, function(f) f$e_final),
+             p_value  = sapply(fits, function(f) f$p_value),
+             rejected = sapply(fits, function(f) f$reject),
+             row.names = NULL)
+}
+knitr::kable(summarise_fits(null_fits), digits = 3)
+```
+
+`plot_testmartingales()` draws several test martingales in one figure.
+With `alpha = 0.05` it adds the threshold 20 as a dashed line:
+
+```{r null-plot}
+plot_testmartingales(null_fits, alpha = 0.05)
+```
+
+Under the null hypothesis the test martingales do not drift upward.
+Each stays below 20 with probability at least 95%.
+In this trial the largest value of any test martingale is
+`r signif(max(sapply(null_fits, function(f) f$e_supremum)), 2)`.
+The test with $\theta = 0.7$ ends at `r signif(fit_av_fixed$e_final, 1)`, because the data contradict the alternative it targets.
+
+### 1b. Under a proportional effect
+
+We now give the treatment the hazard ratio $\theta = 0.6$:
+
+```{r ph-data}
+set.seed(2027)
+event <- c(rexp(n, rate = 1), rexp(n, rate = 0.6))        # hazard ratio 0.6
+cens  <- pmin(runif(2 * n, 1, 2), rexp(2 * n, rate = 0.1))
+ph_trial <- data.frame(time   = pmin(event, cens),
+                       status = as.integer(event <= cens),
+                       arm    = factor(rep(c("control", "treatment"), each = n)))
+
+ph_av_fixed <- esurvdiff(Surv(time, status) ~ arm, data = ph_trial,
+                         weight = weight_av_logrank(0.7))
+ph_av_preq  <- esurvdiff(Surv(time, status) ~ arm, data = ph_trial,
+                         weight = weight_av_logrank())
+ph_av_mix   <- esurvdiff(Surv(time, status) ~ arm, data = ph_trial,
+                         weight = weight_ph(prior_lognormal(0, 0.5)))
+ph_drj_inf  <- esurvdiff(Surv(time, status) ~ arm, data = ph_trial,
+                         weight = weight_ph())
+ph_drj      <- esurvdiff(Surv(time, status) ~ arm, data = ph_trial, L = L)
+
+ph_fits <- setNames(list(ph_av_fixed, ph_av_preq, ph_av_mix, ph_drj_inf, ph_drj), labels)
+knitr::kable(summarise_fits(ph_fits), digits = 3)
+plot_testmartingales(ph_fits, alpha = 0.05)
+```
+
+The test martingales now grow, and they grow faster when the weight matches the effect better.
+The test with $\theta = 0.7$ grows fastest, because 0.7 is close to the true hazard ratio.
+The other tests need no value for $\theta$.
+`summary()` shows a test at chosen times, for example at planned interim analyses:
+
+```{r ph-summary}
+summary(ph_drj, times = c(0.5, 1, 1.5, 2))
+```
+
+Each row is a valid analysis of the data up to that time.
+The De Roos–Jacobs test reaches 20 after `r signif(ph_drj$first_rejection_time, 2)` years.
+A trial monitored with this test could have stopped then.
+
+## 2. Delayed effects
+
+Some treatments act only after some time.
+A treatment that prevents death from cancer, for example, may need years to change the course of a tumour.
+Before the onset of the effect, the hazards of the two arms are equal.
+The events in that period carry no information about the effect.
+A test that weights all events equally dilutes the evidence of the later events.
+
+### 2a. The data
+
+The package includes `vitamineD`, a synthetic trial modelled on the VITAL trial of vitamin D supplements (Caldeira et al., 2023).
+It has 25,871 participants with up to six years of follow-up.
+The column `status` is 1 for death from cancer, 2 for death from another cause and 0 at the end of follow-up.
+We test the effect on death from cancer and censor the deaths from other causes:
+
+```{r vd-data}
+table(vitamineD$arm, vitamineD$status)
+```
+
+The Nelson–Aalen estimates show the cumulative hazard of death from cancer in each arm:
+
+```{r vd-na}
+na_vd <- survfit(Surv(time, status == 1) ~ arm, data = vitamineD)
+plot(na_vd, fun = "cumhaz", col = c("grey40", "firebrick"), lwd = 2, conf.int = FALSE,
+     mark.time = FALSE, xlab = "Time (years)", ylab = "Cumulative hazard")
+legend("topleft", levels(vitamineD$arm), col = c("grey40", "firebrick"), lwd = 2, bty = "n")
+```
+
+The curves are close during the first years and separate afterwards.
+The log-rank test does not detect this difference:
+
+```{r vd-logrank}
+lr_vd <- survdiff(Surv(time, status == 1) ~ arm, data = vitamineD)
+lr_vd
+```
+
+Its p-value is `r signif(pchisq(lr_vd$chisq, df = 1, lower.tail = FALSE), 2)`.
+The log-rank test weights the early deaths as much as the later ones, although the early deaths carry no information about the effect.
+
+### 2b. Tests for a delayed effect
+
+`weight_delayed()` assumes a hazard ratio of one before an onset $t_0$ and $\theta$ afterwards.
+The onset is clinical knowledge, fixed in the design, and has no default.
+We take two, three and four years as plausible onsets.
+`weight_delayed(t0 = c(2, 3, 4))` builds one test per onset and averages the three test martingales.
+Each test estimates $\theta$ from the events after its onset.
+The argument `theta_range = c(0, 1)` restricts the estimate to a benefit.
+A prior on $\theta$ replaces the estimate by a mixture.
+The Beta(5, 5) prior lies between 0 and 1 with its centre at 0.5, so it expects a benefit.
+
+We compare these three tests with two tests that assume no onset.
+The anytime-valid log-rank test with a prequential estimate targets proportional hazards.
+The De Roos–Jacobs test follows any hazard ratio over time.
+We set its planned length of follow-up at six years:
+
+```{r vd-fits}
+vd_av_preq <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+                        weight = weight_av_logrank())
+vd_drj     <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD, L = 6)
+vd_delayed <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+                        weight = weight_delayed(t0 = c(2, 3, 4)))
+vd_benefit <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+                        weight = weight_delayed(t0 = c(2, 3, 4), theta_range = c(0, 1)))
+vd_mixture <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+                        weight = weight_delayed(t0 = c(2, 3, 4), theta = prior_beta(5, 5)))
+
+vd_fits <- list("Anytime-valid log-rank, prequential" = vd_av_preq,
+                "De Roos–Jacobs, default"             = vd_drj,
+                "Delayed, estimate"                   = vd_delayed,
+                "Delayed, estimate, benefit"          = vd_benefit,
+                "Delayed, Beta(5, 5) mixture"         = vd_mixture)
+knitr::kable(summarise_fits(vd_fits), digits = 3)
+plot_testmartingales(vd_fits, alpha = 0.05)
+```
+
+The delayed-effect tests stay at one until the earliest onset of two years, because their weight is zero before it.
+The delayed-effect test with an estimate has the p-value `r signif(vd_delayed$p_value, 2)`, and the mixture `r signif(vd_mixture$p_value, 2)`.
+The tests without an onset have the p-values `r signif(vd_av_preq$p_value, 2)` and `r signif(vd_drj$p_value, 2)`.
+
+The type `"components"` of `plot()` draws the test martingale of each onset in grey and their average in black.
+It shows which onsets carry the evidence:
+
+```{r vd-components}
+plot(vd_delayed, type = "components")
+```
+
+`summary()` gives the state of the test at yearly looks:
+
+```{r vd-summary}
+summary(vd_delayed, times = 1:6)
+```
+
+The test martingale first reaches 20 after `r signif(vd_delayed$first_rejection_time, 2)` years.
+A trial monitored with this test could have stopped then.
+
+### 2c. Your own hazard-ratio function: a smooth onset
+
+`hr_delayed()` assumes that the effect starts at once.
+A gradual onset is often more plausible.
+We write it as an R function of the time and its parameters:
+
+```{r hr-smooth}
+hr_smooth <- function(t, t0, s, theta) theta^plogis((t - t0) / s)
+```
+
+The log hazard ratio moves from zero to $\log\theta$ around the onset $t_0$.
+The parameter $s$ sets the length of the transition.
+As $s \to 0$, the function becomes the step of `hr_delayed()`:
+
+```{r hr-smooth-plot}
+curve(hr_delayed(x, t0 = 3, theta = 0.6), from = 0, to = 6, n = 1001, lwd = 2,
+      col = "grey40", ylim = c(0.5, 1.05), xlab = "Time (years)", ylab = "Hazard ratio")
+curve(hr_smooth(x, t0 = 3, s = 0.5, theta = 0.6), add = TRUE, lwd = 2, col = "firebrick")
+legend("bottomleft", c("hr_delayed(t0 = 3, theta = 0.6)", "hr_smooth(t0 = 3, s = 0.5, theta = 0.6)"),
+       col = c("grey40", "firebrick"), lwd = 2, bty = "n")
+```
+
+`weight_oracle()` turns such a function into a test.
+Each parameter gets a value, a set of values or a prior.
+The mixture runs over all combinations, here $3 \times 3 \times 10 = 90$ components:
+
+```{r vd-smooth}
+w_smooth  <- weight_oracle(hr_smooth,
+                           params = list(t0    = c(2, 3, 4),
+                                         s     = c(0.25, 0.5, 1),
+                                         theta = prior_beta(5, 5, n = 10)))
+vd_smooth <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD, weight = w_smooth)
+vd_smooth
+```
+
+The test with a smooth onset has the p-value `r signif(vd_smooth$p_value, 2)`.
+Any vectorised function of the time and its parameters works the same way.
+The test martingales of the components run in C++, so mixtures over thousands of components stay fast.
+
+## 3. Further settings and your own weights
+
+Two more ready-made weights cover other shapes of the hazard ratio:
+
+- `weight_waning(L = )` for an effect that wanes over time;
+- `weight_crossing(L = )` for hazards that cross.
+
+`weight_mixture()` combines tests, because an average of test martingales is again a test martingale.
+With two components and equal weights, the combined test martingale is at least half of each component.
+We combine the delayed-effect test with the anytime-valid log-rank test:
+
+```{r vd-combined}
+w_combined  <- weight_mixture(weight_delayed(t0 = c(2, 3, 4)), weight_av_logrank())
+vd_combined <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD, weight = w_combined)
+vd_combined$p_value
+```
+
+The combined test martingale is at least half of the delayed-effect test martingale, so its p-value is at most twice the p-value `r signif(vd_delayed$p_value, 2)` of the delayed-effect test.
+Here the p-value is `r signif(vd_combined$p_value, 2)`.
+The combined test pays this price for its power under proportional hazards.
+A combination is useful only when both components are plausible in advance.
+
+A weight of your own is a function of the history `state` before each event.
+`state` holds, among others, the time `t`, the numbers at risk `Y1` and `Y2`, the Kaplan–Meier and Nelson–Aalen estimates and the past events.
+`weight_function()` turns the function into a weight.
+With `vectorised = TRUE` the function is called once for all events, and the test martingale runs in C++.
+As an example, we write the oracle weight for an onset at three years and a hazard ratio of 0.75 afterwards.
+It gives the same test as `weight_delayed(t0 = 3, theta = 0.75)`:
+
+```{r vd-own}
+w_own  <- function(s) ifelse(s$t < 3, 0, 0.25 * s$Y1 * s$Y2 / (s$Y1 + 0.75 * s$Y2))
+vd_own <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+                    weight = weight_function(w_own, label = "onset 3, theta 0.75",
+                                             vectorised = TRUE))
+vd_fixed <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+                      weight = weight_delayed(t0 = 3, theta = 0.75))
+all.equal(vd_own$events$e_value, vd_fixed$events$e_value)
+```
+
+A weight must lie between $-Y_1$ and $Y_2$ at every event.
+`?esurvdiff` gives the rules and the full contents of `state`.
+
+In practice:
+
+- Take the weight and its settings from the protocol: the planned length of follow-up `L`, the plausible onsets and the priors.
+- Fix these choices before seeing the data.
+- Monitor $E(t)$ after every event or at interim analyses, and stop when it reaches $1/\alpha$.
+- Report the p-value $1 / \sup_t E(t)$.
+
+## References
+
+Caldeira, D., Nogueira-Garcia, B., Abreu, A., et al. (2023).
+Fish intake and risk of cardiovascular events: an analysis of the VITAL cohort.
+*European Journal of Clinical Nutrition* 77:400-404.
+<https://doi.org/10.1038/s41430-022-01244-w>
+
+de Roos, D. and Jacobs, T. (2026).
+Test martingales for right-censored data.
+arXiv:XXXX.XXXXX.
+
+ter Schure, J., Pérez-Ortiz, M. F., Ly, A. and Grünwald, P. (2024).
+The anytime-valid logrank test: error control under continuous monitoring with unlimited horizon.
+*The New England Journal of Statistics in Data Science* 2(2):190-214.

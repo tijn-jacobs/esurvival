@@ -1,0 +1,26 @@
+# Compiled code
+src/*.o
+src/*.so
+src/*.dll
+
+# R and RStudio
+.Rhistory
+.RData
+.Rproj.user
+*.Rcheck/
+safesurvival_*.tar.gz
+
+# macOS
+.DS_Store
+
+# Built vignettes
+vignettes/*.html
+inst/doc
+doc
+Meta
+/doc/
+/Meta/
+
+# Development files, not part of the package
+inst/dev_env.R
+vignettes/*-plan.md
