@@ -154,7 +154,7 @@
 #'
 #' @references
 #' de Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
-#'   data. arXiv:XXXX.XXXXX.
+#'   data. Manuscript in preparation.
 #'
 #' @examples
 #' # A simulated trial with a delayed effect: hazard 1 in both arms, and 0.4

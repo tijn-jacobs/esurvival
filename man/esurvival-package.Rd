@@ -13,7 +13,7 @@ The weights are described in \link{weights}, \link{settings} and \code{\link[=we
 }
 \references{
 de Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
-data. arXiv:XXXX.XXXXX. \doi{10.48550/arXiv.XXXX.XXXXX}
+data. Manuscript in preparation.
 }
 \seealso{
 Useful links:

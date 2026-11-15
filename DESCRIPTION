@@ -7,7 +7,7 @@ Authors@R: c(
     person("Dante", "de Roos", role = "aut"))
 Description: Two-sample tests for right-censored data built from test
     martingales, following de Roos and Jacobs (2026), "Test martingales for
-    right-censored data" <doi:10.48550/arXiv.XXXX.XXXXX>. Every admissible predictable weight
+    right-censored data". Every admissible predictable weight
     gives a test martingale, so the tests control the type I error at every
     sample size and under continuous monitoring. Provides the
     De Roos–Jacobs time-varying prequential test, oracle weights for

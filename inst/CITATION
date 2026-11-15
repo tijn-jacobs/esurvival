@@ -1,17 +1,13 @@
 bibentry(
-  bibtype       = "Misc",
-  header        = "To cite esurvival in publications use:",
-  title         = "Test martingales for right-censored data",
-  author        = c(person("Dante", "de Roos"), person("Tijn", "Jacobs")),
-  year          = "2026",
-  eprint        = "XXXX.XXXXX",
-  archivePrefix = "arXiv",
-  primaryClass  = "stat.ME",
-  doi           = "10.48550/arXiv.XXXX.XXXXX",
-  url           = "https://arxiv.org/abs/XXXX.XXXXX",
-  textVersion   = paste(
+  bibtype     = "Unpublished",
+  header      = "To cite esurvival in publications use:",
+  title       = "Test martingales for right-censored data",
+  author      = c(person("Dante", "de Roos"), person("Tijn", "Jacobs")),
+  year        = "2026",
+  note        = "Manuscript in preparation",
+  textVersion = paste(
     "de Roos, D. and Jacobs, T. (2026).",
     "Test martingales for right-censored data.",
-    "arXiv:XXXX.XXXXX. doi:10.48550/arXiv.XXXX.XXXXX"
+    "Manuscript in preparation."
   )
 )

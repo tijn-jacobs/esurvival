@@ -373,7 +373,7 @@ In practice:
 
 de Roos, D. and Jacobs, T. (2026).
 Test martingales for right-censored data.
-arXiv:XXXX.XXXXX.
+Manuscript in preparation.
 
 Manson, J. E., Cook, N. R., Lee, I.-M., Christen, W., Bassuk, S. S., Mora, S., et al. (2019).
 Vitamin D supplements and prevention of cancer and cardiovascular disease.

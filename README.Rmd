@@ -16,7 +16,6 @@ knitr::opts_chunk$set(
 
 # esurvival <img src="man/figures/logo.svg" align="right" width="150" alt="esurvival hex logo"/>
 
-[![arXiv](https://img.shields.io/badge/arXiv-XXXX.XXXXX-b31b1b.svg)](https://arxiv.org/abs/XXXX.XXXXX)
 ![R >= 4.1](https://img.shields.io/badge/R%3E%3D-4.1-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange)
@@ -34,7 +33,7 @@ The package implements the methods of
 
 > _Test martingales for right-censored data_
 > D. de Roos and T. Jacobs
-> arXiv:XXXX.XXXXX (2026). https://doi.org/10.48550/arXiv.XXXX.XXXXX
+> Manuscript in preparation (2026).
 
 ## ⭐ The idea
 
@@ -169,14 +168,11 @@ further weights are particularly welcome.
 If you use `esurvival`, please cite the paper (`citation("esurvival")`):
 
 ```bibtex
-@misc{deroosjacobs2026test,
-  title         = {Test martingales for right-censored data},
-  author        = {de Roos, Dante and Jacobs, Tijn},
-  year          = {2026},
-  eprint        = {XXXX.XXXXX},
-  archivePrefix = {arXiv},
-  primaryClass  = {stat.ME},
-  doi           = {10.48550/arXiv.XXXX.XXXXX}
+@unpublished{deroosjacobs2026test,
+  title  = {Test martingales for right-censored data},
+  author = {de Roos, Dante and Jacobs, Tijn},
+  year   = {2026},
+  note   = {Manuscript in preparation}
 }
 ```
 

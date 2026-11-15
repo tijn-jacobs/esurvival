@@ -7,7 +7,7 @@
 #'
 #' @references
 #' de Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
-#'   data. arXiv:XXXX.XXXXX. \doi{10.48550/arXiv.XXXX.XXXXX}
+#'   data. Manuscript in preparation.
 #'
 #' @keywords internal
 #' @useDynLib esurvival, .registration = TRUE

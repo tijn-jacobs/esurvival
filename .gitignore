@@ -26,3 +26,6 @@ inst/dev_env.R
 vignettes/*-plan.md
 .devcontainer
 .claude
+
+# Archived artwork, kept locally only
+logo-archive/

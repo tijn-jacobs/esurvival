@@ -219,7 +219,7 @@ esurvdiff(Surv(time, status) ~ arm, data = trial, weight = after_onset(0.5))
 }
 \references{
 de Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
-data. arXiv:XXXX.XXXXX.
+data. Manuscript in preparation.
 }
 \seealso{
 \link{weights}, \code{\link[=weight_oracle]{weight_oracle()}}, \code{\link[=weight_mixture]{weight_mixture()}}, \code{\link[=drj_widths]{drj_widths()}}
