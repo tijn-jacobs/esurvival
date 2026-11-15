@@ -6,7 +6,7 @@
 #' The weights are described in [weights], [settings] and [weight_oracle()].
 #'
 #' @references
-#' de Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
+#' De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 #'   data. Manuscript in preparation.
 #'
 #' @keywords internal

@@ -1,7 +1,7 @@
 # esurvival 0.1.0
 
 First release. The package provides two-sample tests for right-censored data
-built from test martingales (de Roos and Jacobs, 2026). The tests control the
+built from test martingales (De Roos and Jacobs, 2026). The tests control the
 type I error at every sample size and under continuous monitoring.
 
 * `esurvdiff()`: the two-sample test, with the interface of

@@ -112,7 +112,7 @@
 #'     the factor is set to machine epsilon, the fit is flagged with
 #'     `admissible = FALSE`, and the guarantee is lost.
 #' }
-#' Every test martingale for equal hazards comes from some weight (de Roos
+#' Every test martingale for equal hazards comes from some weight (De Roos
 #' and Jacobs, 2026). A function of `state` can therefore express any such
 #' test.
 #'
@@ -153,7 +153,7 @@
 #' }
 #'
 #' @references
-#' de Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
+#' De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 #'   data. Manuscript in preparation.
 #'
 #' @examples

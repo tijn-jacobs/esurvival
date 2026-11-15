@@ -12,7 +12,7 @@ data are inspected after every event. The main function is \code{\link[=esurvdif
 The weights are described in \link{weights}, \link{settings} and \code{\link[=weight_oracle]{weight_oracle()}}.
 }
 \references{
-de Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
+De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 data. Manuscript in preparation.
 }
 \seealso{

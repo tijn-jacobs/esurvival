@@ -23,13 +23,11 @@ knitr::opts_chunk$set(
 `esurvival` implements two-sample tests for right-censored data.
 The tests are based on test martingales and test the null hypothesis that the
 two groups have the same hazard.
-They control the type I error at every sample size, without large-sample
-approximations.
-This guarantee also holds under continuous monitoring: the data may be
-analysed after every event, and a trial may be stopped as soon as the evidence
-is sufficient.
+Test martingales are a certain type of e-process, or e-variables.
+They control the type I error at every sample size.
+This guarantee also holds under continuous monitoring and optional stopping.
 
-The package implements the methods of
+The package implements the methods of:
 
 > _Test martingales for right-censored data_
 > D. de Roos and T. Jacobs
@@ -39,44 +37,42 @@ The package implements the methods of
 
 The evidence against the null hypothesis is measured by a test martingale E(t).
 The test martingale starts at one and changes only at event times.
-Before each event, a weight predicts the group in which the event will occur.
+Before each event, a weight function predicts the group in which the event will
+occur.
 This prediction may depend only on the data observed before the event.
 At the event, E(t) is multiplied by the predicted probability of the observed
 group, divided by the fraction of the subjects at risk that belong to that
 group.
 Under the null hypothesis, this fraction is the true probability of the
 observed group.
-No prediction can then gain on average, and E(t) has expectation one at every
-stopping time.
 Under an alternative, a prediction that is closer to the true probability
 makes E(t) grow faster.
 
 The test is defined by two rules:
 
 - The null hypothesis is rejected at level α as soon as E(t) reaches 1/α.
-- The p-value at time t is 1 / max E(s), with the maximum over s ≤ t.
+- The p-value at time t is 1 / max E(s), with the supremum over s ≤ t.
 
 Both rules remain valid regardless of how often the data are inspected and
 when the trial is stopped.
 
-The weight determines the power of the test, but not its validity.
-Every test martingale for this null hypothesis arises from some weight
-(de Roos and Jacobs, 2026).
-The design of a test therefore reduces to the choice of a weight.
+A weight function determines the power of the test, but not its validity.
+Every test martingale for this null hypothesis arises from some weight function
+(De Roos and Jacobs, 2026).
+The design of a test therefore reduces to the choice of a weight function.
 The optimal weight depends only on the hazard ratio θ(t) between the groups.
 In practice, θ(t) is unknown, and the package provides three approaches:
 
 - estimate θ(t) from the earlier events (a plug-in);
 - average over a prior distribution on θ(t) (a mixture);
-- fix θ(t) in advance.
+- fix θ(t) in advance and/or elicit using clinical knowledge.
 
 ## 🧠 What is in the package
 
 - The default is the De Roos–Jacobs test, called the time-varying prequential
   test in the paper. It estimates θ(t) from the recent events and averages over
-  several window widths, so it follows a hazard ratio that changes over time.
-  It needs the planned length of follow-up `L`.
-- Ready-made settings cover proportional hazards, a delayed effect, a waning
+  several window widths. It needs the planned length of follow-up `L`.
+- Ready-made tests cover proportional hazards, a delayed effect, a waning
   effect and crossing hazards: `weight_ph()`, `weight_delayed()`,
   `weight_waning()` and `weight_crossing()`. Each estimates the effect size by
   default, or takes a fixed value or a prior.
@@ -88,8 +84,7 @@ In practice, θ(t) is unknown, and the package provides three approaches:
 - `esurvdiff(Surv(time, status) ~ arm, data)` follows the interface of the
   `survival` package, with `print()`, `summary()`, `plot()`, `lines()`,
   `plot_testmartingales()` and `as.data.frame()`.
-- Tied event times are handled by averaging over all orders of the tied events,
-  so the test stays valid.
+- Tied event times are handled by averaging over all orders of the tied events. This keeps the test valid.
 
 ## 📦 Installation
 
@@ -102,7 +97,8 @@ remotes::install_github("tijn-jacobs/esurvival")
 
 The package includes `vitamineD`, a synthetic data set modelled on the VITAL
 trial of vitamin D supplements.
-The paper analyses the real VITAL data, so its numbers differ from those below.
+The paper analyses the real VITAL data. Its numbers therefore differ from the ones
+below.
 We test the effect of vitamin D on death from cancer (`status == 1`) and censor
 deaths from other causes.
 
@@ -116,15 +112,15 @@ It then averages the three test martingales:
 ```{r example}
 library(esurvival)
 
-fit <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
-                 weight = weight_delayed(t0 = c(2, 3, 4)), alpha = 0.05)
-fit
+vitamin_delayed <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+                             weight = weight_delayed(t0 = c(2, 3, 4)), alpha = 0.05)
+vitamin_delayed
 ```
 
-The test martingale reaches `r format(fit$e_supremum, digits = 3)` after
-`r format(fit$e_supremum_time, digits = 2)` years.
-This exceeds 1/α = 20, so the test rejects, with p-value
-`r format(fit$p_value, digits = 2)`.
+The test martingale reaches `r format(vitamin_delayed$e_supremum, digits = 3)` after
+`r format(vitamin_delayed$e_supremum_time, digits = 2)` years.
+This exceeds 1/α = 20. The test therefore rejects, with p-value
+`r format(vitamin_delayed$p_value, digits = 2)`.
 The log-rank test does not reject:
 
 ```{r logrank}
@@ -137,14 +133,14 @@ The cumulative hazards of the two arms overlap in the first years and separate
 afterwards:
 
 ```{r nelson-aalen, fig.width = 7, fig.height = 4.5}
-plot(fit, type = "na")
+plot(vitamin_delayed, type = "na")
 ```
 
 The test martingale equals one until the first onset, where the weight is zero.
 It grows once the hazards separate:
 
 ```{r testmartingale, fig.width = 7, fig.height = 4.5}
-plot(fit)
+plot(vitamin_delayed)
 ```
 
 ## 📄 Documentation

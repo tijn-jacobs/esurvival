@@ -6,7 +6,7 @@ Authors@R: c(
     person("Tijn", "Jacobs", email = "t.jacobs@vu.nl", role = c("aut", "cre")),
     person("Dante", "de Roos", role = "aut"))
 Description: Two-sample tests for right-censored data built from test
-    martingales, following de Roos and Jacobs (2026), "Test martingales for
+    martingales, following De Roos and Jacobs (2026), "Test martingales for
     right-censored data". Every admissible predictable weight
     gives a test martingale, so the tests control the type I error at every
     sample size and under continuous monitoring. Provides the
