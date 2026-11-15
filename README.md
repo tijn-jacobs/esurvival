@@ -1,9 +1,8 @@
-
 <!-- README.md is generated from README.Rmd. Please edit that file. -->
 
 # esurvival <img src="man/figures/logo.svg" align="right" width="150" alt="esurvival hex logo"/>
 
-![R \>= 4.1](https://img.shields.io/badge/R%3E%3D-4.1-blue) ![License:
+![R >= 4.1](https://img.shields.io/badge/R%3E%3D-4.1-blue) ![License:
 MIT](https://img.shields.io/badge/license-MIT-green) ![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange)
 
@@ -16,7 +15,7 @@ optional stopping.
 
 The package implements the methods of:
 
-> *Test martingales for right-censored data* D. de Roos and T. Jacobs
+> _Test martingales for right-censored data_, D. de Roos and T. Jacobs,
 > Manuscript in preparation (2026).
 
 ## ⭐ The idea
@@ -76,7 +75,7 @@ depends only on the hazard ratio θ(t) between the groups. In practice,
 
 ## 📦 Installation
 
-``` r
+```r
 # install.packages("remotes")
 remotes::install_github("tijn-jacobs/esurvival")
 ```
@@ -95,23 +94,23 @@ we look at the data. `weight_delayed()` sets the weight to zero before
 each onset and estimates the hazard ratio from the events after it. It
 then averages the three test martingales:
 
-``` r
+```r
 library(esurvival)
 
 vitamin_delayed <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
                              weight = weight_delayed(t0 = c(2, 3, 4)), alpha = 0.05)
 vitamin_delayed
 #> Two-sample test martingale for survival data
-#> Call: esurvdiff(formula = Surv(time, status == 1) ~ arm, data = vitamineD, 
+#> Call: esurvdiff(formula = Surv(time, status == 1) ~ arm, data = vitamineD,
 #>           weight = weight_delayed(t0 = c(2, 3, 4)), alpha = 0.05)
-#> 
+#>
 #> Groups:
 #>                            N Observed
 #>   placebo              12944      190
 #>   vitamin D            12927      161
 #> Total events: 351 at 325 distinct times
 #> Weight:       delayed effect: De Roos–Jacobs after 3 onsets in [2, 4]
-#> 
+#>
 #> Running supremum     sup_t E(t) = 38.16   at t = 4.26
 #> Terminal e-value     E(infinity) = 2.637
 #> p-value              1/sup_t E(t) = 0.02621
@@ -121,7 +120,7 @@ The test martingale reaches 38.2 after 4.3 years. This exceeds 1/α = 20.
 The test therefore rejects, with p-value 0.026. The log-rank test does
 not reject:
 
-``` r
+```r
 logrank <- survival::survdiff(Surv(time, status == 1) ~ arm, data = vitamineD)
 pchisq(logrank$chisq, df = 1, lower.tail = FALSE)
 #> [1] 0.1222155
@@ -130,7 +129,7 @@ pchisq(logrank$chisq, df = 1, lower.tail = FALSE)
 The Nelson–Aalen estimates show why. The cumulative hazards of the two
 arms overlap in the first years and separate afterwards:
 
-``` r
+```r
 plot(vitamin_delayed, type = "na")
 ```
 
@@ -139,7 +138,7 @@ plot(vitamin_delayed, type = "na")
 The test martingale equals one until the first onset, where the weight
 is zero. It grows once the hazards separate:
 
-``` r
+```r
 plot(vitamin_delayed)
 ```
 
@@ -169,7 +168,7 @@ versions of further weights are particularly welcome.
 
 If you use `esurvival`, please cite the paper (`citation("esurvival")`):
 
-``` bibtex
+```bibtex
 @unpublished{deroosjacobs2026test,
   title  = {Test martingales for right-censored data},
   author = {de Roos, Dante and Jacobs, Tijn},
