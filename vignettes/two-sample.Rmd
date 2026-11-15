@@ -1,8 +1,8 @@
 ---
-title: "Two-sample survival tests with safesurvival"
+title: "Two-sample survival tests with esurvival"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Two-sample survival tests with safesurvival}
+  %\VignetteIndexEntry{Two-sample survival tests with esurvival}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -12,13 +12,13 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height
 ```
 
 ```{r setup}
-library(safesurvival)
+library(esurvival)
 library(survival)
 ```
 
 ## Introduction
 
-`safesurvival` implements two-sample tests for right-censored data, as developed in de Roos and Jacobs (2026).
+`esurvival` implements two-sample tests for right-censored data, as developed in de Roos and Jacobs (2026).
 The tests are based on test martingales and test the null hypothesis that the two groups have the same hazard.
 They control the type I error at every sample size, without large-sample approximations.
 This guarantee also holds under continuous monitoring: the data may be analysed after every event, and a trial may be stopped as soon as the evidence is sufficient.
@@ -196,7 +196,7 @@ A test that weights all events equally dilutes the evidence of the later events.
 
 ### 2a. The data
 
-The package includes `vitamineD`, a synthetic trial modelled on the VITAL trial of vitamin D supplements (Caldeira et al., 2023).
+The package includes `vitamineD`, a synthetic trial modelled on the VITAL trial of vitamin D supplements (Manson et al., 2019).
 It has 25,871 participants with up to six years of follow-up.
 The column `status` is 1 for death from cancer, 2 for death from another cause and 0 at the end of follow-up.
 We test the effect on death from cancer and censor the deaths from other causes:
@@ -371,14 +371,14 @@ In practice:
 
 ## References
 
-Caldeira, D., Nogueira-Garcia, B., Abreu, A., et al. (2023).
-Fish intake and risk of cardiovascular events: an analysis of the VITAL cohort.
-*European Journal of Clinical Nutrition* 77:400-404.
-<https://doi.org/10.1038/s41430-022-01244-w>
-
 de Roos, D. and Jacobs, T. (2026).
 Test martingales for right-censored data.
 arXiv:XXXX.XXXXX.
+
+Manson, J. E., Cook, N. R., Lee, I.-M., Christen, W., Bassuk, S. S., Mora, S., et al. (2019).
+Vitamin D supplements and prevention of cancer and cardiovascular disease.
+*The New England Journal of Medicine* 380:33-44.
+<https://doi.org/10.1056/NEJMoa1809944>
 
 ter Schure, J., Pérez-Ortiz, M. F., Ly, A. and Grünwald, P. (2024).
 The anytime-valid logrank test: error control under continuous monitoring with unlimited horizon.

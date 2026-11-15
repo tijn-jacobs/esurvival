@@ -21,7 +21,7 @@ vitamineD
 \description{
 Synthetic data modelled on the VITAL trial, a randomised, placebo-controlled
 trial of daily vitamin D and marine omega-3 fatty acids in 25,871 adults in
-the United States (Caldeira et al., 2023). The data match the trial in size,
+the United States (Manson et al., 2019). The data match the trial in size,
 follow-up and number of deaths, but contain no data of trial participants.
 In the synthetic data, vitamin D lowers the hazard of death from cancer only
 after a few years.
@@ -41,9 +41,9 @@ fit
 plot(fit, type = "na")
 }
 \references{
-Caldeira, D., Nogueira-Garcia, B., Abreu, A., et al. (2023). Fish intake
-and risk of cardiovascular events: an analysis of the VITAL cohort.
-\emph{European Journal of Clinical Nutrition} 77:400-404.
-\url{https://doi.org/10.1038/s41430-022-01244-w}
+Manson, J. E., Cook, N. R., Lee, I.-M., Christen, W., Bassuk, S. S.,
+Mora, S., et al. (2019). Vitamin D supplements and prevention of cancer
+and cardiovascular disease. \emph{The New England Journal of Medicine}
+380:33-44. \url{https://doi.org/10.1056/NEJMoa1809944}
 }
 \keyword{datasets}

@@ -12,7 +12,7 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 
 // oracle_mixture_cpp
 List oracle_mixture_cpp(IntegerVector Y1, IntegerVector Y2, IntegerVector d1, IntegerVector d2, NumericMatrix theta, NumericVector w, bool keep);
-RcppExport SEXP _safesurvival_oracle_mixture_cpp(SEXP Y1SEXP, SEXP Y2SEXP, SEXP d1SEXP, SEXP d2SEXP, SEXP thetaSEXP, SEXP wSEXP, SEXP keepSEXP) {
+RcppExport SEXP _esurvival_oracle_mixture_cpp(SEXP Y1SEXP, SEXP Y2SEXP, SEXP d1SEXP, SEXP d2SEXP, SEXP thetaSEXP, SEXP wSEXP, SEXP keepSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -29,7 +29,7 @@ END_RCPP
 }
 // compute_eprocess_cpp
 List compute_eprocess_cpp(NumericVector t, IntegerVector Y1, IntegerVector Y2, IntegerVector d1, IntegerVector d2, int weight_kind, List params);
-RcppExport SEXP _safesurvival_compute_eprocess_cpp(SEXP tSEXP, SEXP Y1SEXP, SEXP Y2SEXP, SEXP d1SEXP, SEXP d2SEXP, SEXP weight_kindSEXP, SEXP paramsSEXP) {
+RcppExport SEXP _esurvival_compute_eprocess_cpp(SEXP tSEXP, SEXP Y1SEXP, SEXP Y2SEXP, SEXP d1SEXP, SEXP d2SEXP, SEXP weight_kindSEXP, SEXP paramsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -46,7 +46,7 @@ END_RCPP
 }
 // node_eprocess_cpp
 List node_eprocess_cpp(IntegerVector Y1, IntegerVector Y2, IntegerVector d1, IntegerVector d2, NumericVector W_nodes);
-RcppExport SEXP _safesurvival_node_eprocess_cpp(SEXP Y1SEXP, SEXP Y2SEXP, SEXP d1SEXP, SEXP d2SEXP, SEXP W_nodesSEXP) {
+RcppExport SEXP _esurvival_node_eprocess_cpp(SEXP Y1SEXP, SEXP Y2SEXP, SEXP d1SEXP, SEXP d2SEXP, SEXP W_nodesSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -61,13 +61,13 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_safesurvival_oracle_mixture_cpp", (DL_FUNC) &_safesurvival_oracle_mixture_cpp, 7},
-    {"_safesurvival_compute_eprocess_cpp", (DL_FUNC) &_safesurvival_compute_eprocess_cpp, 7},
-    {"_safesurvival_node_eprocess_cpp", (DL_FUNC) &_safesurvival_node_eprocess_cpp, 5},
+    {"_esurvival_oracle_mixture_cpp", (DL_FUNC) &_esurvival_oracle_mixture_cpp, 7},
+    {"_esurvival_compute_eprocess_cpp", (DL_FUNC) &_esurvival_compute_eprocess_cpp, 7},
+    {"_esurvival_node_eprocess_cpp", (DL_FUNC) &_esurvival_node_eprocess_cpp, 5},
     {NULL, NULL, 0}
 };
 
-RcppExport void R_init_safesurvival(DllInfo *dll) {
+RcppExport void R_init_esurvival(DllInfo *dll) {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
 }

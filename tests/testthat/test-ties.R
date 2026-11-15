@@ -74,7 +74,7 @@ test_that("the averaged factor has null expectation one under the hypergeometric
                   .weight_na_sign)
   for (w in weights) {
     vals <- vapply(0:3, function(m) {
-      safesurvival:::.block_factor(t = 1, Y1 = 5L, Y2 = 7L,
+      esurvival:::.block_factor(t = 1, Y1 = 5L, Y2 = 7L,
                                    d1 = m, d2 = 3L - m,
                                    A1 = 0.3, A2 = 0.1, k0 = 4L,
                                    wfun = w)$factor
@@ -86,7 +86,7 @@ test_that("the averaged factor has null expectation one under the hypergeometric
 
 test_that("both kernels agree with brute-force enumeration over orders", {
   dat <- safe_test_data_ties()
-  events <- safesurvival:::.build_events(
+  events <- esurvival:::.build_events(
     times  = dat$time,
     status = as.integer(dat$status),
     g      = as.integer(factor(dat$arm)) - 1L
@@ -131,7 +131,7 @@ test_that("a block that exhausts one arm leaves the remaining factors at one", {
   )
   fit <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat,
                    weight = "logrank")
-  events <- safesurvival:::.build_events(dat$time, dat$status,
+  events <- esurvival:::.build_events(dat$time, dat$status,
                                          as.integer(dat$arm) - 1L)
   expected <- .expected_by_enumeration(
     events, function(y1, y2, a1, a2) y1 * y2 / (y1 + y2))

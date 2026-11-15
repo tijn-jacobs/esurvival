@@ -8,7 +8,7 @@ src/*.dll
 .RData
 .Rproj.user
 *.Rcheck/
-safesurvival_*.tar.gz
+esurvival_*.tar.gz
 
 # macOS
 .DS_Store
@@ -24,3 +24,5 @@ Meta
 # Development files, not part of the package
 inst/dev_env.R
 vignettes/*-plan.md
+.devcontainer
+.claude

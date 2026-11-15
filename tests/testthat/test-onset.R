@@ -54,7 +54,7 @@ test_that("the prequential AV log-rank after an onset uses only the later events
   for (dat in list(safe_test_data(), safe_test_data_ties())) {
     t0     <- 3
     fit    <- fit_w(dat, weight_av_logrank(t0 = t0))
-    events <- safesurvival:::.build_events(dat$time, as.integer(dat$status),
+    events <- esurvival:::.build_events(dat$time, as.integer(dat$status),
                                            as.integer(factor(dat$arm)) - 1L)
     after  <- events$t >= t0
     ref    <- .preq_eprocess_reference(events[after, ])

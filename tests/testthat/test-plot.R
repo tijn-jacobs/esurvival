@@ -148,11 +148,11 @@ test_that("the threshold is drawn only when alpha is specified", {
   expect_false(f0$alpha_specified)
   expect_true(f1$alpha_specified)
 
-  expect_null(safesurvival:::.plot_alpha(f0, NULL))
-  expect_equal(safesurvival:::.plot_alpha(f1, NULL), 0.1)
-  expect_equal(safesurvival:::.plot_alpha(f0, 0.01), 0.01)
-  expect_equal(safesurvival:::.plot_alpha(f0, NULL, show = TRUE), 0.05)
-  expect_null(safesurvival:::.plot_alpha(f1, NULL, show = FALSE))
+  expect_null(esurvival:::.plot_alpha(f0, NULL))
+  expect_equal(esurvival:::.plot_alpha(f1, NULL), 0.1)
+  expect_equal(esurvival:::.plot_alpha(f0, 0.01), 0.01)
+  expect_equal(esurvival:::.plot_alpha(f0, NULL, show = TRUE), 0.05)
+  expect_null(esurvival:::.plot_alpha(f1, NULL, show = FALSE))
 
   pdf(file = NULL)
   on.exit(dev.off(), add = TRUE)

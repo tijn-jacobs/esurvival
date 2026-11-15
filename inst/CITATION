@@ -1,6 +1,6 @@
 bibentry(
   bibtype       = "Misc",
-  header        = "To cite safesurvival in publications use:",
+  header        = "To cite esurvival in publications use:",
   title         = "Test martingales for right-censored data",
   author        = c(person("Dante", "de Roos"), person("Tijn", "Jacobs")),
   year          = "2026",

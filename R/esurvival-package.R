@@ -1,4 +1,4 @@
-#' safesurvival: Test martingales for right-censored data
+#' esurvival: Test martingales for right-censored data
 #'
 #' Two-sample tests for right-censored data built from test martingales. The
 #' type I error is at most \eqn{\alpha} at every sample size, also when the
@@ -10,6 +10,6 @@
 #'   data. arXiv:XXXX.XXXXX. \doi{10.48550/arXiv.XXXX.XXXXX}
 #'
 #' @keywords internal
-#' @useDynLib safesurvival, .registration = TRUE
+#' @useDynLib esurvival, .registration = TRUE
 #' @importFrom Rcpp sourceCpp
 "_PACKAGE"

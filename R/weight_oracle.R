@@ -206,14 +206,14 @@ weight_oracle <- function(hr, params = list()) {
 # Internal: the test martingale of an oracle weight.
 #
 # The components are processed in chunks of at most
-# getOption("safesurvival.chunk_size", 2e6) hazard ratios. For each chunk
+# getOption("esurvival.chunk_size", 2e6) hazard ratios. For each chunk
 # the C++ kernel returns log sum_b w_b E_b(t) and the evidence-weighted mean
 # weight; the chunks are combined on the log scale.
 # ---------------------------------------------------------------------------
 .oracle_eprocess <- function(events, w) {
   K  <- nrow(events)
   B  <- length(w$weights)
-  C  <- max(1L, as.integer(getOption("safesurvival.chunk_size", 2e6) %/% K))
+  C  <- max(1L, as.integer(getOption("esurvival.chunk_size", 2e6) %/% K))
   Y1 <- as.integer(events$Y1)
   Y2 <- as.integer(events$Y2)
   d1 <- as.integer(events$d1)
@@ -223,7 +223,7 @@ weight_oracle <- function(hr, params = list()) {
   W          <- numeric(K)
   log_w      <- -Inf
   admissible <- TRUE
-  keep       <- B > 1L && B <= getOption("safesurvival.max_components", 200L)
+  keep       <- B > 1L && B <= getOption("esurvival.max_components", 200L)
   comp       <- list()
 
   for (start in seq(1L, B, by = C)) {

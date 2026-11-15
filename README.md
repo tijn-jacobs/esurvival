@@ -1,14 +1,14 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file. -->
 
-# safesurvival <img src="man/figures/logo.svg" align="right" width="150" alt="safesurvival hex logo"/>
+# esurvival <img src="man/figures/logo.svg" align="right" width="150" alt="esurvival hex logo"/>
 
 [![arXiv](https://img.shields.io/badge/arXiv-XXXX.XXXXX-b31b1b.svg)](https://arxiv.org/abs/XXXX.XXXXX)
 ![R \>= 4.1](https://img.shields.io/badge/R%3E%3D-4.1-blue) ![License:
 MIT](https://img.shields.io/badge/license-MIT-green) ![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange)
 
-`safesurvival` implements two-sample tests for right-censored data. The
+`esurvival` implements two-sample tests for right-censored data. The
 tests are based on test martingales and test the null hypothesis that
 the two groups have the same hazard. They control the type I error at
 every sample size, without large-sample approximations. This guarantee
@@ -82,7 +82,7 @@ provides three approaches:
 
 ``` r
 # install.packages("remotes")
-remotes::install_github("tijn-jacobs/safesurvival")
+remotes::install_github("tijn-jacobs/esurvival")
 ```
 
 ## 🚀 Example
@@ -100,7 +100,7 @@ each onset and estimates the hazard ratio from the events after it. It
 then averages the three test martingales:
 
 ``` r
-library(safesurvival)
+library(esurvival)
 
 fit <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
                  weight = weight_delayed(t0 = c(2, 3, 4)), alpha = 0.05)
@@ -165,14 +165,13 @@ plot(fit)
 ## 🤝 Contributing
 
 Suggestions and code are welcome. Open an
-[issue](https://github.com/tijn-jacobs/safesurvival/issues) to suggest a
+[issue](https://github.com/tijn-jacobs/esurvival/issues) to suggest a
 weight or report a problem, or a pull request with new code. Fast C++
 versions of further weights are particularly welcome.
 
 ## 📖 Citation
 
-If you use `safesurvival`, please cite the paper
-(`citation("safesurvival")`):
+If you use `esurvival`, please cite the paper (`citation("esurvival")`):
 
 ``` bibtex
 @misc{deroosjacobs2026test,

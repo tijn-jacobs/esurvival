@@ -20,12 +20,12 @@ expect_cpp_matches_R <- function(dat, weight, ...) {
     "av_logrank" = .ref_oracle(list(...)$theta %||% 0.5)
   )
 
-  events <- safesurvival:::.build_events(
+  events <- esurvival:::.build_events(
     times  = dat$time,
     status = as.integer(dat$status),
     g      = as.integer(factor(dat$arm)) - 1L
   )
-  ref <- safesurvival:::.compute_eprocess_R(events, rfun)
+  ref <- esurvival:::.compute_eprocess_R(events, rfun)
 
   expect_equal(fit_cpp$events$W,        ref$W,       tolerance = 1e-12)
   expect_equal(fit_cpp$events$e_factor, ref$factor,  tolerance = 1e-12)
@@ -48,7 +48,7 @@ test_that("C++ kernel matches R loop for every built-in weight", {
 
 test_that("the C++ kernel rejects unknown weight kinds", {
   expect_error(
-    safesurvival:::compute_eprocess_cpp(1, 1L, 1L, 1L, 0L, 2L, list()),
+    esurvival:::compute_eprocess_cpp(1, 1L, 1L, 1L, 0L, 2L, list()),
     "unknown weight kind"
   )
 })

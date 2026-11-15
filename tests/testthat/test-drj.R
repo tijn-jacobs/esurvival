@@ -8,7 +8,7 @@ fit_drj <- function(dat, ...) {
 }
 
 build_events <- function(dat) {
-  safesurvival:::.build_events(
+  esurvival:::.build_events(
     times  = dat$time,
     status = as.integer(dat$status),
     g      = as.integer(factor(dat$arm)) - 1L

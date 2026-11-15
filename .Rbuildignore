@@ -10,7 +10,10 @@
 ^data-raw$
 ^\.DS_Store$
 ^\.gitignore$
+^\.claude$
+^\.devcontainer$
 ^vignettes/.*-plan\.md$
 ^vignettes/.*\.html$
 ^doc$
 ^Meta$
+^logo-archive$

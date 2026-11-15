@@ -2,14 +2,14 @@
 # Generator token: 10BE3573-1514-4C36-9D1C-5A225CD40393
 
 oracle_mixture_cpp <- function(Y1, Y2, d1, d2, theta, w, keep = FALSE) {
-    .Call(`_safesurvival_oracle_mixture_cpp`, Y1, Y2, d1, d2, theta, w, keep)
+    .Call(`_esurvival_oracle_mixture_cpp`, Y1, Y2, d1, d2, theta, w, keep)
 }
 
 compute_eprocess_cpp <- function(t, Y1, Y2, d1, d2, weight_kind, params) {
-    .Call(`_safesurvival_compute_eprocess_cpp`, t, Y1, Y2, d1, d2, weight_kind, params)
+    .Call(`_esurvival_compute_eprocess_cpp`, t, Y1, Y2, d1, d2, weight_kind, params)
 }
 
 node_eprocess_cpp <- function(Y1, Y2, d1, d2, W_nodes) {
-    .Call(`_safesurvival_node_eprocess_cpp`, Y1, Y2, d1, d2, W_nodes)
+    .Call(`_esurvival_node_eprocess_cpp`, Y1, Y2, d1, d2, W_nodes)
 }
 

@@ -1,4 +1,4 @@
 library(testthat)
-library(safesurvival)
+library(esurvival)
 
-test_check("safesurvival")
+test_check("esurvival")

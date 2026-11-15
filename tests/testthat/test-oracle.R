@@ -96,10 +96,10 @@ test_that("chunks of components give the same result", {
                        params = list(t0 = c(1, 2, 3), theta = prior_lognormal(0, 1, n = 7)))
   f1  <- fit_w(dat, w)
 
-  old <- options(safesurvival.chunk_size = 1)   # one component per chunk
+  old <- options(esurvival.chunk_size = 1)   # one component per chunk
   on.exit(options(old), add = TRUE)
   f2 <- fit_w(dat, w)
-  options(safesurvival.chunk_size = 12)         # two components per chunk, uneven last chunk
+  options(esurvival.chunk_size = 12)         # two components per chunk, uneven last chunk
   f3 <- fit_w(dat, w)
 
   expect_equal(f2$events, f1$events, tolerance = 1e-12)

@@ -30,7 +30,7 @@ test_that("prequential C++ kernel matches the R reference", {
     fit_cpp <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat,
                          weight = "av_logrank", theta = NULL)
 
-    events <- safesurvival:::.build_events(
+    events <- esurvival:::.build_events(
       times  = dat$time,
       status = as.integer(dat$status),
       g      = as.integer(factor(dat$arm)) - 1L
