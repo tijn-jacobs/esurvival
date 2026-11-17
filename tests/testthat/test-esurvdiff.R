@@ -72,7 +72,7 @@ test_that("theta is the hazard ratio of group 2 to group 1", {
     arm    = factor(rep(c("control", "treatment"), each = n))
   )
   for (w in list(list(weight = "av_logrank"),
-                 list(weight = "drj", h = Inf))) {
+                 list(weight = "tvp", h = Inf))) {
     fit <- do.call(esurvdiff,
                    c(list(survival::Surv(time, status) ~ arm, data = dat), w))
     expect_lt(fit$events$theta_hat[n], 0.6)

@@ -21,7 +21,7 @@
 #'   \eqn{\gamma \in \{-2, -1.75, \ldots, 2\}}.
 #'
 #' The effect size \eqn{\theta^\ast} is set by `theta`:
-#' * `"drj"` (default): the De Roos–Jacobs estimate from the events at which
+#' * `"tvp"` (default): the time-varying prequential (TVP) estimate from the events at which
 #'   the full effect acts. With the default `h = Inf`, all these events count
 #'   equally. For a waning period with \eqn{t_1 = 0} there are no such
 #'   events, and the weight is zero.
@@ -35,13 +35,13 @@
 #' Fix all choices before seeing the data. They affect the power, never the
 #' validity.
 #'
-#' @param theta The effect size: `"drj"` (default), `"cox"`, a number, a
+#' @param theta The effect size: `"tvp"` (default), `"cox"`, a number, a
 #'   vector or a prior.
 #' @param theta_range The range of an estimated hazard ratio. Default
 #'   `c(0, Inf)`. Use `c(0, 1)` for a one-sided test of a lower hazard in
 #'   group 2.
-#' @param h,a The window widths and the shrinkage constant of the De
-#'   Roos–Jacobs estimate (see [weight_drj()]).
+#' @param h,a The window widths and the shrinkage constant of the
+#'   TVP estimate (see [weight_tvp()]).
 #' @param t0 The onset: a number, a vector of plausible onsets or a prior.
 #' @param L The planned length of follow-up, which sets the default grids of
 #'   `weight_waning()` and `weight_crossing()`.
@@ -53,7 +53,7 @@
 #' @return A weight object of class `"esurv_weight"` for [esurvdiff()].
 #'
 #' @examples
-#' weight_ph()                                       # De Roos–Jacobs, all past events
+#' weight_ph()                                       # TVP, all past events
 #' weight_ph(prior_lognormal(0, 0.5, n = 20))        # mixture over the effect size
 #' weight_delayed(t0 = c(1, 2, 3))                   # plug-in after each onset, mixed
 #' weight_delayed(t0 = c(1, 2, 3), theta_range = c(0, 1))   # benefit only
@@ -69,9 +69,9 @@ NULL
 
 #' @rdname settings
 #' @export
-weight_ph <- function(theta = "drj", theta_range = c(0, Inf), h = Inf, a = 0.5) {
+weight_ph <- function(theta = "tvp", theta_range = c(0, Inf), h = Inf, a = 0.5) {
   switch(.effect_type(theta),
-    drj   = weight_drj(h = h, a = a, theta_range = theta_range),
+    tvp   = weight_tvp(h = h, a = a, theta_range = theta_range),
     cox   = weight_av_logrank(theta_range = theta_range),
     fixed = weight_av_logrank(theta = theta),
     prior = weight_oracle(hr_ph, params = list(theta = theta))
@@ -81,7 +81,7 @@ weight_ph <- function(theta = "drj", theta_range = c(0, Inf), h = Inf, a = 0.5) 
 
 #' @rdname settings
 #' @export
-weight_delayed <- function(t0, theta = "drj", theta_range = c(0, Inf), h = Inf, a = 0.5) {
+weight_delayed <- function(t0, theta = "tvp", theta_range = c(0, Inf), h = Inf, a = 0.5) {
   if (missing(t0)) {
     stop("Give the onset `t0` of the delayed effect: a value, a set of plausible ",
          "onsets, or a prior on the onset.")
@@ -91,8 +91,8 @@ weight_delayed <- function(t0, theta = "drj", theta_range = c(0, Inf), h = Inf, 
     return(weight_oracle(hr_delayed, params = list(t0 = t0, theta = theta)))
   }
   on   <- .grid_values(t0, "t0")
-  make <- if (type == "drj") {
-    function(s) weight_drj(h = h, a = a, t0 = s, theta_range = theta_range)
+  make <- if (type == "tvp") {
+    function(s) weight_tvp(h = h, a = a, t0 = s, theta_range = theta_range)
   } else {
     function(s) weight_av_logrank(t0 = s, theta_range = theta_range)
   }
@@ -100,7 +100,7 @@ weight_delayed <- function(t0, theta = "drj", theta_range = c(0, Inf), h = Inf, 
   if (length(comps) == 1L) return(comps[[1L]])
   weight_mixture(comps, prior = on$weights,
                  label = sprintf("delayed effect: %s after %d onsets in [%s, %s]",
-                                 if (type == "drj") "De Roos\u2013Jacobs" else "av_logrank",
+                                 if (type == "tvp") "tvp" else "av_logrank",
                                  length(comps), format(min(on$values)),
                                  format(max(on$values))))
 }
@@ -108,7 +108,7 @@ weight_delayed <- function(t0, theta = "drj", theta_range = c(0, Inf), h = Inf, 
 
 #' @rdname settings
 #' @export
-weight_waning <- function(L = NULL, window = NULL, theta = "drj", theta_range = c(0, Inf),
+weight_waning <- function(L = NULL, window = NULL, theta = "tvp", theta_range = c(0, Inf),
                           h = Inf, a = 0.5) {
   if (is.null(window)) {
     if (is.null(L)) {
@@ -130,17 +130,17 @@ weight_waning <- function(L = NULL, window = NULL, theta = "drj", theta_range = 
 
   type <- .effect_type(theta)
   if (type == "cox") {
-    stop("theta = \"cox\" is not available for a waning effect; use \"drj\", a value or a prior.")
+    stop("theta = \"cox\" is not available for a waning effect; use \"tvp\", a value or a prior.")
   }
   if (type %in% c("fixed", "prior")) {
     return(weight_oracle(hr_waning, params = list(window = window, theta = theta)))
   }
   comps <- lapply(seq_len(nrow(wd)), function(i) {
-    .waning_drj(wd$t1[i], wd$t2[i], h, a, theta_range)
+    .waning_tvp(wd$t1[i], wd$t2[i], h, a, theta_range)
   })
   if (length(comps) == 1L) return(comps[[1L]])
   weight_mixture(comps, prior = window$weights,
-                 label = sprintf("waning effect: De Roos\u2013Jacobs over %d waning periods",
+                 label = sprintf("waning effect: tvp over %d waning periods",
                                  length(comps)))
 }
 
@@ -166,14 +166,14 @@ weight_crossing <- function(L = NULL, t_star = NULL, gamma = seq(-2, 2, by = 0.2
 
 .effect_type <- function(theta) {
   if (is.character(theta)) {
-    if (length(theta) == 1L && theta %in% c("drj", "cox")) return(theta)
+    if (length(theta) == 1L && theta %in% c("tvp", "cox")) return(theta)
   } else if (inherits(theta, "esurv_prior")) {
     return("prior")
   } else if (is.numeric(theta) && length(theta) >= 1L && all(is.finite(theta)) &&
              all(theta > 0)) {
     return(if (length(theta) == 1L) "fixed" else "prior")
   }
-  stop("`theta` must be \"drj\" (plug-in), \"cox\", a positive number, ",
+  stop("`theta` must be \"tvp\" (plug-in), \"cox\", a positive number, ",
        "a vector of positive numbers or a prior.")
 }
 
@@ -186,12 +186,12 @@ weight_crossing <- function(L = NULL, t_star = NULL, gamma = seq(-2, 2, by = 0.2
   stop(sprintf("`%s` must be a number, a vector of numbers or a prior.", name))
 }
 
-# De Roos–Jacobs plug-in for one waning period: the full effect is estimated
+# TVP plug-in for one waning period: the full effect is estimated
 # from the events before t1, and the weight uses theta_hat^omega(t).
-.waning_drj <- function(t1, t2, h, a, theta_range) {
+.waning_tvp <- function(t1, t2, h, a, theta_range) {
   force(t1)
   force(t2)
-  w <- weight_drj(h = h, a = a, theta_range = theta_range)
+  w <- weight_tvp(h = h, a = a, theta_range = theta_range)
   w$shape       <- function(t) list(omega = .waning_omega(t, t1, t2), mask = t < t1)
   w$shape_label <- sprintf("; waning t1 = %s, t2 = %s", format(t1), format(t2))
   w$label       <- sub("\\)$", paste0(w$shape_label, ")"), w$label)

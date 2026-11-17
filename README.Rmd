@@ -69,9 +69,8 @@ In practice, θ(t) is unknown, and the package provides three approaches:
 
 ## 🧠 What is in the package
 
-- The default is the De Roos–Jacobs test, called the time-varying prequential
-  test in the paper. It estimates θ(t) from the recent events and averages over
-  several window widths. It needs the planned length of follow-up `L`.
+- The default is the time-varying prequential (TVP) test. It estimates θ(t)
+  from the recent events and averages over several window widths. It needs the planned length of follow-up `L`.
 - Ready-made tests cover proportional hazards, a delayed effect, a waning
   effect and crossing hazards: `weight_ph()`, `weight_delayed()`,
   `weight_waning()` and `weight_crossing()`. Each estimates the effect size by
@@ -90,8 +89,11 @@ In practice, θ(t) is unknown, and the package provides three approaches:
 
 ```r
 # install.packages("remotes")
-remotes::install_github("tijn-jacobs/esurvival")
+remotes::install_github("tijn-jacobs/esurvival", build_vignettes = TRUE)
 ```
+
+The argument `build_vignettes = TRUE` builds the vignette, which you can then
+open with `vignette("two-sample", package = "esurvival")`.
 
 ## 🚀 Example
 

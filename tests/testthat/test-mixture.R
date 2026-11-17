@@ -20,17 +20,17 @@ test_that("weight objects give the same fits as the shortcut strings", {
     expect_equal(fit_w(dat, weight_av_logrank())$events, fit_w(dat, "av_logrank")$events)
     expect_equal(fit_w(dat, weight_av_logrank(0.5))$events,
                  fit_w(dat, "av_logrank", theta = 0.5)$events)
-    expect_equal(fit_w(dat, weight_drj(L = 10))$events, fit_w(dat, "drj", L = 10)$events)
-    expect_equal(fit_w(dat, weight_drj(h = c(2, Inf), a = 1))$events,
-                 fit_w(dat, "drj", h = c(2, Inf), a = 1)$events)
+    expect_equal(fit_w(dat, weight_tvp(L = 10))$events, fit_w(dat, "tvp", L = 10)$events)
+    expect_equal(fit_w(dat, weight_tvp(h = c(2, Inf), a = 1))$events,
+                 fit_w(dat, "tvp", h = c(2, Inf), a = 1)$events)
     expect_equal(fit_w(dat, weight_function(.ref_logrank))$events,
                  fit_w(dat, .ref_logrank)$events)
   }
   fit <- fit_w(safe_test_data(), weight_logrank())
   expect_s3_class(fit$weight, "esurv_weight_logrank")
   expect_equal(fit$weight_label, "logrank")
-  expect_equal(fit_w(safe_test_data(), weight_drj(L = 10))$weight_label,
-               fit_w(safe_test_data(), "drj", L = 10)$weight_label)
+  expect_equal(fit_w(safe_test_data(), weight_tvp(L = 10))$weight_label,
+               fit_w(safe_test_data(), "tvp", L = 10)$weight_label)
   expect_equal(fit_w(safe_test_data(), weight_function(.ref_logrank, "mine"))$weight_label, "mine")
 })
 
@@ -38,7 +38,7 @@ test_that("weight objects give the same fits as the shortcut strings", {
 test_that("a mixture of arbitrary weights is the prior-weighted average", {
   comps <- list(
     oracle  = weight_oracle(hr_delayed, params = list(t0 = c(2, 4), theta = c(0.5, 2))),
-    drj     = weight_drj(h = c(2, Inf)),
+    tvp     = weight_tvp(h = c(2, Inf)),
     logrank = weight_logrank(),
     user    = .weight_na_sign
   )
@@ -57,7 +57,7 @@ test_that("a mixture of arbitrary weights is the prior-weighted average", {
 
 test_that("theta_hat is reported when every component is an oracle-type weight", {
   dat <- safe_test_data_ties()
-  fit <- fit_w(dat, weight_mixture(weight_oracle(0.5), weight_drj(h = 3), weight_av_logrank()))
+  fit <- fit_w(dat, weight_mixture(weight_oracle(0.5), weight_tvp(h = 3), weight_av_logrank()))
   expect_true("theta_hat" %in% names(fit$events))
   ev <- fit$events
   ok <- ev$Y1 > 0 & ev$Y2 > 0
@@ -70,15 +70,15 @@ test_that("theta_hat is reported when every component is an oracle-type weight",
 test_that("nested mixtures flatten and a single component is the component", {
   dat <- safe_test_data_ties()
   w1  <- weight_oracle(0.5)
-  w2  <- weight_drj(h = 2)
+  w2  <- weight_tvp(h = 2)
   w3  <- weight_logrank()
   flat   <- fit_w(dat, weight_mixture(w1, w2, w3))
   nested <- fit_w(dat, weight_mixture(weight_mixture(w1, w2), w3, prior = c(2, 1)))
   expect_equal(nested$events$e_value, flat$events$e_value, tolerance = 1e-12)
   expect_equal(nested$events$W, flat$events$W, tolerance = 1e-12)
 
-  one <- fit_w(dat, weight_mixture(weight_drj(h = c(2, Inf))))
-  expect_equal(one$events$e_value, fit_w(dat, weight_drj(h = c(2, Inf)))$events$e_value,
+  one <- fit_w(dat, weight_mixture(weight_tvp(h = c(2, Inf))))
+  expect_equal(one$events$e_value, fit_w(dat, weight_tvp(h = c(2, Inf)))$events$e_value,
                tolerance = 1e-12)
 })
 
@@ -91,7 +91,7 @@ test_that("weight_mixture accepts strings and functions, and validates", {
   expect_equal(w$component_names, c("", "av", ""))
   expect_equal(w$prior, rep(1 / 3, 3))
 
-  expect_error(weight_mixture("drj"), "`L`")
+  expect_error(weight_mixture("tvp"), "`L`")
   expect_error(weight_mixture(), "at least one")
   expect_error(weight_mixture("logrank", "av_logrank", prior = c(1, -1)), "`prior`")
   expect_error(weight_mixture("logrank", prior = c(1, 2)), "`prior`")

@@ -4,17 +4,17 @@
 test_that("subset and na.action work as in survdiff", {
   dat <- safe_test_data_ties()
   f1 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, subset = time < 5,
-                  weight = "drj", h = 2)
+                  weight = "tvp", h = 2)
   f2 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat[dat$time < 5, ],
-                  weight = "drj", h = 2)
+                  weight = "tvp", h = 2)
   expect_equal(f1$events, f2$events)
   expect_equal(f1$n, f2$n)
   expect_null(f1$na.action)
 
   dat_na <- rbind(dat, data.frame(time = c(NA, 2), status = c(1L, NA),
                                   arm = factor(c("A", "B"))))
-  f3 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat_na, weight = "drj", h = 2)
-  f4 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "drj", h = 2)
+  f3 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat_na, weight = "tvp", h = 2)
+  f4 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "tvp", h = 2)
   expect_equal(f3$events, f4$events)
   expect_equal(as.integer(f3$na.action), c(15L, 16L))
   expect_error(esurvdiff(survival::Surv(time, status) ~ arm, data = dat_na,
@@ -24,7 +24,7 @@ test_that("subset and na.action work as in survdiff", {
 
 test_that("weight arguments are not matched to alpha", {
   dat <- safe_test_data()
-  fit <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "drj", h = 2, a = 2)
+  fit <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "tvp", h = 2, a = 2)
   expect_equal(fit$alpha, 0.05)
   expect_match(fit$weight_label, "a = 2")
   expect_equal(esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "logrank",
@@ -51,7 +51,7 @@ test_that("summary reports the test martingale and the risk sets at chosen times
 
 test_that("summary at the event times agrees with the fit", {
   for (dat in list(safe_test_data(), safe_test_data_ties())) {
-    fit <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "drj", h = 2)
+    fit <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "tvp", h = 2)
     s   <- summary(fit)
     expect_s3_class(s, "summary.esurvdiff")
     expect_equal(s$table$time,     fit$events$t)
@@ -90,10 +90,10 @@ test_that("as.data.frame returns the events table with the running p-value", {
 })
 
 
-test_that("the default weight is the De Roos\u2013Jacobs test", {
+test_that("the default weight is the time-varying prequential (TVP) test", {
   dat <- safe_test_data_ties()
   expect_equal(esurvdiff(survival::Surv(time, status) ~ arm, data = dat, L = 10)$events,
-               esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "drj", L = 10)$events)
+               esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "tvp", L = 10)$events)
   expect_error(esurvdiff(survival::Surv(time, status) ~ arm, data = dat), "`L`")
   expect_error(esurvdiff(survival::Surv(time, status) ~ arm, data = dat), "logrank")
 })

@@ -287,7 +287,7 @@ plot.esurvdiff <- function(x,
 
 
 # ---------------------------------------------------------------------------
-# Plug-in estimate trajectory (prequential av_logrank or drj).
+# Plug-in estimate trajectory (prequential av_logrank or tvp).
 # Errors if the fit has no plug-in estimate.
 # ---------------------------------------------------------------------------
 .plot_theta_hat <- function(x,
@@ -300,7 +300,7 @@ plot.esurvdiff <- function(x,
                             ...) {
   if (is.null(x$events$theta_hat)) {
     stop("`theta_hat` is only available for plug-in fits (prequential ",
-         "`av_logrank` with theta omitted or NULL, `drj`) and oracle weights.")
+         "`av_logrank` with theta omitted or NULL, `tvp`) and oracle weights.")
   }
   plot(x$events$t, x$events$theta_hat, type = "s",
        col = col, lwd = lwd,
@@ -467,7 +467,7 @@ lines.esurvdiff <- function(x,
 #'                     arm = factor(rep(c("control", "treatment"), each = n)))
 #'
 #' plot_testmartingales(
-#'   "De Roos–Jacobs" = esurvdiff(Surv(time, status) ~ arm, data = trial, L = 3),
+#'   "TVP" = esurvdiff(Surv(time, status) ~ arm, data = trial, L = 3),
 #'   "delayed effect" = esurvdiff(Surv(time, status) ~ arm, data = trial,
 #'                                weight = weight_delayed(t0 = c(0.25, 0.5, 0.75))),
 #'   "log-rank"       = esurvdiff(Surv(time, status) ~ arm, data = trial, weight = "logrank")

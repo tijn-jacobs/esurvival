@@ -6,15 +6,15 @@ all_weights <- function() list(
   logrank    = "logrank",
   av_preq    = weight_av_logrank(),
   av_fixed   = weight_av_logrank(0.5),
-  drj_h      = weight_drj(h = c(1, Inf)),
-  drj_L      = weight_drj(L = 5),
-  drj_onset  = weight_drj(h = Inf, t0 = 1, theta_range = c(0, 1)),
+  tvp_h      = weight_tvp(h = c(1, Inf)),
+  tvp_L      = weight_tvp(L = 5),
+  tvp_onset  = weight_tvp(h = Inf, t0 = 1, theta_range = c(0, 1)),
   oracle     = weight_oracle(hr_delayed, params = list(t0 = c(0.5, 1), theta = c(0.5, 2))),
   delayed    = weight_delayed(t0 = c(0.5, 1)),
   waning     = weight_waning(L = 3),
   user       = function(s) 0.5 * s$Y1 * s$Y2 / s$Y,
   vectorised = weight_function(function(s) 0.5 * s$Y1 * s$Y2 / s$Y, vectorised = TRUE),
-  mixture    = weight_mixture("logrank", weight_drj(h = 2))
+  mixture    = weight_mixture("logrank", weight_tvp(h = 2))
 )
 
 # Fit every weight and check that the result is a valid test martingale.
@@ -114,8 +114,8 @@ test_that("after one group runs out the test martingale does not move", {
 
 test_that("the coding of status and group does not matter", {
   dat <- safe_test_data_ties()
-  ref <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "drj", h = 2)$events
-  fit <- function(d) esurvdiff(survival::Surv(time, status) ~ arm, data = d, weight = "drj", h = 2)$events
+  ref <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "tvp", h = 2)$events
+  fit <- function(d) esurvdiff(survival::Surv(time, status) ~ arm, data = d, weight = "tvp", h = 2)$events
 
   expect_equal(fit(transform(dat, status = status + 1L)), ref)        # 1 = censored, 2 = event
   expect_equal(fit(transform(dat, status = status == 1L)), ref)       # logical

@@ -101,8 +101,8 @@ test_that("at tied times state follows the tie-broken sequence", {
 })
 
 
-test_that("the De Roos\u2013Jacobs plug-in written as a user function matches weight_drj()", {
-  drj_user <- function(h, a = 0.5) {
+test_that("the time-varying prequential plug-in written as a user function matches weight_tvp()", {
+  tvp_user <- function(h, a = 0.5) {
     function(s) {
       p  <- s$past
       dw <- exp(-(s$t - p$t) / h)
@@ -113,8 +113,8 @@ test_that("the De Roos\u2013Jacobs plug-in written as a user function matches we
   }
   for (dat in list(safe_test_data(), safe_test_data_ties())) {
     for (h in c(Inf, 3)) {
-      fu <- fit_w(dat, drj_user(h))
-      fc <- fit_w(dat, weight_drj(h = h))
+      fu <- fit_w(dat, tvp_user(h))
+      fc <- fit_w(dat, weight_tvp(h = h))
       expect_equal(fu$events$W,       fc$events$W,       tolerance = 1e-10)
       expect_equal(fu$events$e_value, fc$events$e_value, tolerance = 1e-10)
     }

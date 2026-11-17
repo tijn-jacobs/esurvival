@@ -39,7 +39,7 @@ enum WeightKind {
     WkLogrank              = 0,
     WkAvLogrank            = 1,
     WkAvLogrankPrequential = 3,
-    WkDeRoosJacobs         = 4
+    WkTimeVaryingPrequential         = 4
 };
 
 // Log-rank weight, or the oracle weight at hazard ratio theta.
@@ -280,7 +280,7 @@ inline double smoothed_mle_log_theta(int k_start, int k,
                      &neg_mle_objective_preq, &data, tol);
 }
 
-// -------- De Roos–Jacobs time-varying prequential estimator ---------------
+// -------- Time-varying prequential (TVP) estimator --------------------
 //
 // For each window width h[j] the state holds the running discounted sums
 // S1[j], S2[j] and the log e-process of that component. Before each
@@ -294,12 +294,12 @@ inline double smoothed_mle_log_theta(int k_start, int k,
 // whose block factor is the evidence-weighted average of the component
 // factors; W is the evidence-weighted average of the component weights.
 
-struct DrjState {
+struct TvpState {
     std::vector<double> h;
     double a;
     std::vector<double> S1, S2, log_e;
 
-    DrjState(const NumericVector& h_in, double a_in)
+    TvpState(const NumericVector& h_in, double a_in)
         : h(h_in.begin(), h_in.end()), a(a_in),
           S1(h_in.size(), 0.0), S2(h_in.size(), 0.0), log_e(h_in.size(), 0.0) {}
 
@@ -445,12 +445,12 @@ List compute_eprocess_cpp(NumericVector t,
     NumericVector theta_hat_out(K, NA_REAL);
 
     if (weight_kind != WkLogrank && weight_kind != WkAvLogrank &&
-        weight_kind != WkAvLogrankPrequential && weight_kind != WkDeRoosJacobs) {
+        weight_kind != WkAvLogrankPrequential && weight_kind != WkTimeVaryingPrequential) {
         stop("compute_eprocess_cpp: unknown weight kind.");
     }
     const bool is_logrank = (weight_kind == WkLogrank);
     const bool is_preq    = (weight_kind == WkAvLogrankPrequential);
-    const bool is_drj     = (weight_kind == WkDeRoosJacobs);
+    const bool is_tvp     = (weight_kind == WkTimeVaryingPrequential);
 
     const double theta = params.containsElementNamed("theta") ?
                          as<double>(params["theta"]) : 1.0;
@@ -483,24 +483,24 @@ List compute_eprocess_cpp(NumericVector t,
         yB0 = Y2[k_start];
     }
 
-    // Window widths and shrinkage constant of the De Roos–Jacobs weight.
-    NumericVector h_drj = is_drj && params.containsElementNamed("h") ?
+    // Window widths and shrinkage constant of the TVP weight.
+    NumericVector h_tvp = is_tvp && params.containsElementNamed("h") ?
                           as<NumericVector>(params["h"]) : NumericVector(1, R_PosInf);
-    const double a_drj = params.containsElementNamed("a") ?
+    const double a_tvp = params.containsElementNamed("a") ?
                          as<double>(params["a"]) : 0.5;
-    if (is_drj) {
-        if (h_drj.size() == 0) stop("compute_eprocess_cpp: `h` must have length at least one.");
-        for (int j = 0; j < h_drj.size(); ++j) {
-            if (!(h_drj[j] > 0.0)) stop("compute_eprocess_cpp: every window width `h` must be positive.");
+    if (is_tvp) {
+        if (h_tvp.size() == 0) stop("compute_eprocess_cpp: `h` must have length at least one.");
+        for (int j = 0; j < h_tvp.size(); ++j) {
+            if (!(h_tvp[j] > 0.0)) stop("compute_eprocess_cpp: every window width `h` must be positive.");
         }
-        if (!(a_drj > 0.0)) stop("compute_eprocess_cpp: the shrinkage constant `a` must be positive.");
+        if (!(a_tvp > 0.0)) stop("compute_eprocess_cpp: the shrinkage constant `a` must be positive.");
     }
-    // Optional known shape of the De Roos–Jacobs weight: the hazard ratio at
+    // Optional known shape of the TVP weight: the hazard ratio at
     // the k-th time is theta_hat^omega[k], and the events at the k-th time
     // update the estimate when mask[k] > 0. Without a shape, omega and mask
     // are one from the onset on and zero before it. With a shape, theta_hat
     // estimates the full effect theta*, e.g. before a waning effect sets in.
-    const bool has_shape = is_drj && params.containsElementNamed("omega");
+    const bool has_shape = is_tvp && params.containsElementNamed("omega");
     NumericVector omega = has_shape ? as<NumericVector>(params["omega"]) : NumericVector(0);
     NumericVector mask  = has_shape && params.containsElementNamed("mask") ?
                           as<NumericVector>(params["mask"]) : NumericVector(0);
@@ -508,8 +508,8 @@ List compute_eprocess_cpp(NumericVector t,
         stop("compute_eprocess_cpp: `omega` and `mask` need one value per event time.");
     }
 
-    DrjState drj(h_drj, a_drj);
-    const size_t J = drj.h.size();
+    TvpState tvp(h_tvp, a_tvp);
+    const size_t J = tvp.h.size();
     std::vector<double> w_mix(J), f_comp(J), W_comp(J);
 
     double log_running = 0.0;
@@ -525,30 +525,30 @@ List compute_eprocess_cpp(NumericVector t,
         double f  = 1.0;
         const bool active = (k >= k_start);   // at or after the onset
 
-        if (is_drj) {
-            if (k > 0) drj.discount(t[k] - t[k - 1]);
-            drj.weights(w_mix);
+        if (is_tvp) {
+            if (k > 0) tvp.discount(t[k] - t[k - 1]);
+            tvp.weights(w_mix);
             f  = 0.0;
             for (size_t j = 0; j < J; ++j) {
                 const double om = has_shape ? omega[k] : (active ? 1.0 : 0.0);
                 double th = 1.0;
                 if (om == 1.0) {
-                    th = clip_theta(drj.theta(j), theta_lo, theta_hi);
+                    th = clip_theta(tvp.theta(j), theta_lo, theta_hi);
                 } else if (om != 0.0) {
-                    th = std::pow(clip_theta(drj.theta(j), theta_lo, theta_hi), om);
+                    th = std::pow(clip_theta(tvp.theta(j), theta_lo, theta_hi), om);
                 }
                 f_comp[j] = block_factor(y1, y2, n1, n2, false, th,
                                          W_comp[j], admissible);
                 f  += w_mix[j] * f_comp[j];
                 Wk += w_mix[j] * W_comp[j];
-                drj.log_e[j] += std::log(f_comp[j]);
+                tvp.log_e[j] += std::log(f_comp[j]);
             }
             // Hazard ratio alpha_2 / alpha_1 implied by the mixture weight;
             // equals theta_j for one width.
             if (y1 > 0 && y2 > 0) {
                 theta_hat_out[k] = (y1 * (y2 - Wk)) / (y2 * (y1 + Wk));
             }
-            if (has_shape ? mask[k] > 0.0 : active) drj.update(y1, y2, n1, n2);
+            if (has_shape ? mask[k] > 0.0 : active) tvp.update(y1, y2, n1, n2);
         } else {
             // For prequential the MLE is a function of past event times only,
             // so we fit it at every time -- including times where one arm is

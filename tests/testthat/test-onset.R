@@ -5,8 +5,8 @@ fit_w <- function(dat, w, ...) {
   esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = w, ...)
 }
 
-# The De Roos–Jacobs weight after an onset, written on state$past.
-drj_onset_user <- function(h, t0, lo = 0, hi = Inf, a = 0.5) {
+# The TVP weight after an onset, written on state$past.
+tvp_onset_user <- function(h, t0, lo = 0, hi = Inf, a = 0.5) {
   function(s) {
     if (s$t < t0) return(0)
     p  <- s$past[s$past$t >= t0, ]
@@ -19,7 +19,7 @@ drj_onset_user <- function(h, t0, lo = 0, hi = Inf, a = 0.5) {
 }
 
 
-test_that("weight_drj with an onset and a range matches the user-function reference", {
+test_that("weight_tvp with an onset and a range matches the user-function reference", {
   cases <- list(list(h = Inf, t0 = 3, lo = 0, hi = Inf),
                 list(h = 2,   t0 = 2, lo = 0, hi = 1),
                 list(h = 3,   t0 = 0, lo = 0.5, hi = 2),
@@ -27,8 +27,8 @@ test_that("weight_drj with an onset and a range matches the user-function refere
   for (dat in list(safe_test_data(), safe_test_data_ties())) {
     for (cs in cases) {
       a  <- if (is.null(cs$a)) 0.5 else cs$a
-      fc <- fit_w(dat, weight_drj(h = cs$h, a = a, t0 = cs$t0, theta_range = c(cs$lo, cs$hi)))
-      fu <- fit_w(dat, drj_onset_user(cs$h, cs$t0, cs$lo, cs$hi, a))
+      fc <- fit_w(dat, weight_tvp(h = cs$h, a = a, t0 = cs$t0, theta_range = c(cs$lo, cs$hi)))
+      fu <- fit_w(dat, tvp_onset_user(cs$h, cs$t0, cs$lo, cs$hi, a))
       expect_equal(fc$events$W,       fu$events$W,       tolerance = 1e-10)
       expect_equal(fc$events$e_value, fu$events$e_value, tolerance = 1e-10)
     }
@@ -38,7 +38,7 @@ test_that("weight_drj with an onset and a range matches the user-function refere
 
 test_that("before the onset the plug-in weights do not bet", {
   dat <- safe_test_data_ties()
-  for (w in list(weight_drj(h = c(2, Inf), t0 = 3),
+  for (w in list(weight_tvp(h = c(2, Inf), t0 = 3),
                  weight_av_logrank(t0 = 3),
                  weight_av_logrank(theta = 0.5, t0 = 3))) {
     ev     <- fit_w(dat, w)$events
@@ -89,18 +89,18 @@ test_that("a fixed theta with an onset is the delayed-effect oracle", {
 
 test_that("onset and range work through the shortcuts, labels and mixtures", {
   dat <- safe_test_data_ties()
-  expect_equal(fit_w(dat, "drj", h = 2, t0 = 2, theta_range = c(0, 1))$events,
-               fit_w(dat, weight_drj(h = 2, t0 = 2, theta_range = c(0, 1)))$events)
+  expect_equal(fit_w(dat, "tvp", h = 2, t0 = 2, theta_range = c(0, 1))$events,
+               fit_w(dat, weight_tvp(h = 2, t0 = 2, theta_range = c(0, 1)))$events)
   expect_equal(fit_w(dat, "av_logrank", t0 = 2)$events,
                fit_w(dat, weight_av_logrank(t0 = 2))$events)
 
-  expect_equal(fit_w(dat, weight_drj(h = 2, t0 = 3, theta_range = c(0, 1)))$weight_label,
-               "De Roos\u2013Jacobs (h = 2; t0 = 3; theta in [0, 1])")
+  expect_equal(fit_w(dat, weight_tvp(h = 2, t0 = 3, theta_range = c(0, 1)))$weight_label,
+               "tvp (h = 2; t0 = 3; theta in [0, 1])")
   expect_equal(weight_av_logrank(t0 = 2)$label, "av_logrank (prequential; t0 = 2)")
   expect_equal(weight_av_logrank()$label, "av_logrank (prequential)")
 
   onsets <- c(1, 2, 3)
-  ws     <- lapply(onsets, function(s) weight_drj(h = Inf, t0 = s, theta_range = c(0, 1)))
+  ws     <- lapply(onsets, function(s) weight_tvp(h = Inf, t0 = s, theta_range = c(0, 1)))
   fm     <- fit_w(dat, weight_mixture(ws))
   singles <- sapply(ws, function(w) fit_w(dat, w)$events$e_value)
   expect_equal(fm$events$e_value, rowMeans(singles), tolerance = 1e-12)
@@ -108,10 +108,10 @@ test_that("onset and range work through the shortcuts, labels and mixtures", {
 
 
 test_that("onset and range are validated", {
-  expect_error(weight_drj(h = 2, t0 = c(1, 2)), "`t0`")
-  expect_error(weight_drj(h = 2, t0 = NA), "`t0`")
-  expect_error(weight_drj(h = 2, theta_range = 1), "`theta_range`")
-  expect_error(weight_drj(h = 2, theta_range = c(2, 1)), "`theta_range`")
+  expect_error(weight_tvp(h = 2, t0 = c(1, 2)), "`t0`")
+  expect_error(weight_tvp(h = 2, t0 = NA), "`t0`")
+  expect_error(weight_tvp(h = 2, theta_range = 1), "`theta_range`")
+  expect_error(weight_tvp(h = 2, theta_range = c(2, 1)), "`theta_range`")
   expect_error(weight_av_logrank(theta_range = c(-1, 1)), "`theta_range`")
   expect_error(weight_av_logrank(theta_range = c(0, 0)), "`theta_range`")
 })

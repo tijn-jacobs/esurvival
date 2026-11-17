@@ -88,16 +88,16 @@ We compare five weight functions:
 - The same test with a mixture: the average of the tests over a prior on $\theta$.
   The log-normal prior is centred at no effect.
   The mixture therefore detects a benefit as well as a harm.
-- The De Roos–Jacobs test, referred to as the time-varying prequential test in the paper.
+- The time-varying prequential (TVP) test.
   It estimates $\theta(t)$ from the recent events and averages over several window widths.
   Because it assumes no shape for $\theta(t)$, it follows a hazard ratio that changes over time.
-  It needs the planned length of follow-up `L`, which sets the widths (`?drj_widths`).
+  It needs the planned length of follow-up `L`, which sets the widths (`?tvp_widths`).
   Fix `L` in the design, here at two years.
-- The De Roos–Jacobs estimate with the single width $h = \infty$, through `weight_ph()`.
+- The TVP estimate with the single width $h = \infty$, through `weight_ph()`.
   All past events then count equally, and the estimate targets a constant hazard ratio.
 
 The argument `weight` chooses the test.
-The default, `weight = "drj"`, is the De Roos–Jacobs test:
+The default, `weight = "tvp"`, is the TVP test:
 
 ```{r null-tests}
 L <- 2   # planned length of follow-up
@@ -108,11 +108,11 @@ null_anytime_prequential <- esurvdiff(Surv(time, status) ~ arm, data = null_tria
                                       weight = weight_av_logrank())
 null_anytime_mixture <- esurvdiff(Surv(time, status) ~ arm, data = null_trial,
                                   weight = weight_ph(prior_lognormal(0, 0.5)))
-null_deroos_jacobs_infinite <- esurvdiff(Surv(time, status) ~ arm, data = null_trial,
-                                         weight = weight_ph())
-null_deroos_jacobs <- esurvdiff(Surv(time, status) ~ arm, data = null_trial, L = L)
+null_tvp_infinite <- esurvdiff(Surv(time, status) ~ arm, data = null_trial,
+                               weight = weight_ph())
+null_tvp <- esurvdiff(Surv(time, status) ~ arm, data = null_trial, L = L)
 
-null_deroos_jacobs
+null_tvp
 ```
 
 The print method reports the largest value of $E(t)$, its final value and the p-value.
@@ -120,11 +120,11 @@ We collect the results of all five tests:
 
 ```{r null-table}
 labels <- c("Anytime-valid log-rank, theta = 0.7", "Anytime-valid log-rank, prequential",
-            "Anytime-valid log-rank, mixture", "De Roos–Jacobs, h = Inf",
-            "De Roos–Jacobs, default")
+            "Anytime-valid log-rank, mixture", "TVP, h = Inf",
+            "TVP, default")
 null_tests <- setNames(list(null_anytime_fixed, null_anytime_prequential,
-                            null_anytime_mixture, null_deroos_jacobs_infinite,
-                            null_deroos_jacobs),
+                            null_anytime_mixture, null_tvp_infinite,
+                            null_tvp),
                        labels)
 
 summarise_tests <- function(tests) {
@@ -172,17 +172,17 @@ proportional_anytime_prequential <-
 proportional_anytime_mixture <-
   esurvdiff(Surv(time, status) ~ arm, data = proportional_trial,
             weight = weight_ph(prior_lognormal(0, 0.5)))
-proportional_deroos_jacobs_infinite <-
+proportional_tvp_infinite <-
   esurvdiff(Surv(time, status) ~ arm, data = proportional_trial,
             weight = weight_ph())
-proportional_deroos_jacobs <-
+proportional_tvp <-
   esurvdiff(Surv(time, status) ~ arm, data = proportional_trial, L = L)
 
 proportional_tests <- setNames(list(proportional_anytime_fixed,
                                     proportional_anytime_prequential,
                                     proportional_anytime_mixture,
-                                    proportional_deroos_jacobs_infinite,
-                                    proportional_deroos_jacobs),
+                                    proportional_tvp_infinite,
+                                    proportional_tvp),
                                labels)
 knitr::kable(summarise_tests(proportional_tests), digits = 3)
 plot_testmartingales(proportional_tests, alpha = 0.05)
@@ -194,11 +194,11 @@ The other tests need no value for $\theta$.
 `summary()` shows a test at chosen times, for example at planned interim analyses:
 
 ```{r ph-summary}
-summary(proportional_deroos_jacobs, times = c(0.5, 1, 1.5, 2))
+summary(proportional_tvp, times = c(0.5, 1, 1.5, 2))
 ```
 
 Each row is a valid analysis of the data up to that time.
-The De Roos–Jacobs test reaches 20 after `r signif(proportional_deroos_jacobs$first_rejection_time, 2)` years.
+The TVP test reaches 20 after `r signif(proportional_tvp$first_rejection_time, 2)` years.
 A trial monitored with this test could have stopped then.
 
 ## 2. Delayed effects
@@ -254,14 +254,14 @@ It lies between 0 and 1 and is centred at a hazard ratio of 0.5.
 
 We compare these three tests with two tests that assume no onset.
 The anytime-valid log-rank test with a prequential estimate targets proportional hazards.
-The De Roos–Jacobs test follows any hazard ratio over time.
+The TVP test follows any hazard ratio over time.
 We set its planned length of follow-up at six years:
 
 ```{r vd-tests}
 vitamin_anytime_prequential <-
   esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
             weight = weight_av_logrank())
-vitamin_deroos_jacobs <-
+vitamin_tvp <-
   esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD, L = 6)
 vitamin_delayed <-
   esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
@@ -274,7 +274,7 @@ vitamin_mixture <-
             weight = weight_delayed(t0 = c(2, 3, 4), theta = prior_beta(5, 5)))
 
 vitamin_tests <- list("Anytime-valid log-rank, prequential" = vitamin_anytime_prequential,
-                      "De Roos–Jacobs, default"             = vitamin_deroos_jacobs,
+                      "TVP, default"                        = vitamin_tvp,
                       "Delayed, estimate"                   = vitamin_delayed,
                       "Delayed, estimate, benefit"          = vitamin_benefit,
                       "Delayed, Beta(5, 5) mixture"         = vitamin_mixture)
@@ -284,7 +284,7 @@ plot_testmartingales(vitamin_tests, alpha = 0.05)
 
 The delayed-effect tests stay at one until the earliest onset of two years, because their weight function is zero before it.
 The delayed-effect test with an estimate has the p-value `r signif(vitamin_delayed$p_value, 2)`, and the mixture `r signif(vitamin_mixture$p_value, 2)`.
-The tests without an onset have the p-values `r signif(vitamin_anytime_prequential$p_value, 2)` and `r signif(vitamin_deroos_jacobs$p_value, 2)`.
+The tests without an onset have the p-values `r signif(vitamin_anytime_prequential$p_value, 2)` and `r signif(vitamin_tvp$p_value, 2)`.
 
 The type `"components"` of `plot()` draws the test martingale of each onset in grey and their average in black.
 It shows which onsets carry the evidence:

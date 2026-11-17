@@ -54,7 +54,7 @@ test_that("the result does not depend on the row order of the data", {
   for (w in list(list(weight = "logrank"),
                  list(weight = "av_logrank", theta = 2),
                  list(weight = "av_logrank"),
-                 list(weight = "drj", h = c(2, Inf)))) {
+                 list(weight = "tvp", h = c(2, Inf)))) {
     fits <- lapply(layouts, function(d) {
       do.call(esurvdiff,
               c(list(survival::Surv(time, status) ~ arm, data = d), w))

@@ -56,7 +56,7 @@ trial <- data.frame(time = pmin(tt, cc), status = as.integer(tt <= cc),
                     arm = factor(rep(c("control", "treatment"), each = n)))
 
 plot_testmartingales(
-  "De Roos–Jacobs" = esurvdiff(Surv(time, status) ~ arm, data = trial, L = 3),
+  "TVP" = esurvdiff(Surv(time, status) ~ arm, data = trial, L = 3),
   "delayed effect" = esurvdiff(Surv(time, status) ~ arm, data = trial,
                                weight = weight_delayed(t0 = c(0.25, 0.5, 0.75))),
   "log-rank"       = esurvdiff(Surv(time, status) ~ arm, data = trial, weight = "logrank")

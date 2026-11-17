@@ -1,7 +1,7 @@
 #' Weights for `esurvdiff`
 #'
 #' Constructors for the weight of the test martingale in [esurvdiff()]. The
-#' shortcuts `"logrank"`, `"av_logrank"` and `"drj"` of [esurvdiff()] call
+#' shortcuts `"logrank"`, `"av_logrank"` and `"tvp"` of [esurvdiff()] call
 #' them. The notation is that of [esurvdiff()]: \eqn{Y_j} is the number at
 #' risk in group \eqn{j}, and \eqn{\theta} is the hazard ratio of group 2 to
 #' group 1. A positive weight gains evidence at events in group 1.
@@ -12,7 +12,7 @@
 #'   \eqn{W = (1 - \theta) Y_1 Y_2 / (Y_1 + \theta Y_2)}. With
 #'   `theta = NULL` (default), \eqn{\theta} is a smoothed Cox estimate from
 #'   the earlier events.
-#' * `weight_drj()`: the De Roos–Jacobs test, the oracle weight at a local
+#' * `weight_tvp()`: the time-varying prequential (TVP) test, the oracle weight at a local
 #'   estimate of \eqn{\theta(t)}, averaged over window widths. See Details of
 #'   [esurvdiff()].
 #' * `weight_function()`: your own weight, a function of the history `state`
@@ -25,7 +25,7 @@
 #'   weights, with prior weights `prior`. The average is again a test
 #'   martingale.
 #'
-#' The weights `weight_av_logrank()` and `weight_drj()` take an onset `t0`
+#' The weights `weight_av_logrank()` and `weight_tvp()` take an onset `t0`
 #' and a range `theta_range`. Before `t0` the weight is zero, and the
 #' estimate uses only the events from `t0` on. The estimate is clipped to
 #' `theta_range`. Fix both before seeing the data.
@@ -36,7 +36,7 @@
 #' @param theta The hazard ratio under the alternative, or `NULL` (default)
 #'   for an estimate from the earlier events.
 #' @param L The planned length of follow-up, in the time unit of the data.
-#'   It sets the default widths [drj_widths()]. Fix it in the design, not
+#'   It sets the default widths [tvp_widths()]. Fix it in the design, not
 #'   from the observed follow-up.
 #' @param h Window widths that replace the default widths (`Inf` allowed).
 #' @param a The shrinkage constant. Default `1/2`.
@@ -64,20 +64,20 @@
 #'
 #' @examples
 #' weight_av_logrank(0.6)
-#' weight_drj(L = 5)
-#' weight_drj(h = c(0.5, 1, Inf), a = 1)
+#' weight_tvp(L = 5)
+#' weight_tvp(h = c(0.5, 1, Inf), a = 1)
 #'
 #' # Plug-in after a delayed onset, one-sided for a treatment benefit,
 #' # mixed over three onsets
 #' weight_mixture(lapply(c(1, 1.5, 2), function(s)
-#'   weight_drj(L = 5, t0 = s, theta_range = c(0, 1))))
+#'   weight_tvp(L = 5, t0 = s, theta_range = c(0, 1))))
 #' weight_av_logrank(t0 = 2, theta_range = c(0, 1))
 #'
-#' # A delayed-effect mixture combined with the De Roos–Jacobs test
+#' # A delayed-effect mixture combined with the TVP test
 #' w <- weight_mixture(
 #'   delayed = weight_oracle(hr_delayed, params = list(t0 = c(1, 2),
 #'                                                     theta = prior_lognormal(0, 0.5))),
-#'   drj     = weight_drj(L = 5),
+#'   tvp     = weight_tvp(L = 5),
 #'   prior   = c(0.7, 0.3)
 #' )
 #' w
@@ -115,10 +115,10 @@ weight_av_logrank <- function(theta = NULL, t0 = 0, theta_range = c(0, Inf)) {
 
 #' @rdname weights
 #' @export
-weight_drj <- function(L = NULL, h = NULL, a = 0.5, t0 = 0, theta_range = c(0, Inf)) {
+weight_tvp <- function(L = NULL, h = NULL, a = 0.5, t0 = 0, theta_range = c(0, Inf)) {
   if (is.null(h)) {
     if (is.null(L)) {
-      stop("The De Roos\u2013Jacobs weight needs the planned length of follow-up `L` ",
+      stop("The time-varying prequential weight needs the planned length of follow-up `L` ",
            "for its default widths, or your own widths `h`.")
     }
     .check_L(L)
@@ -131,12 +131,12 @@ weight_drj <- function(L = NULL, h = NULL, a = 0.5, t0 = 0, theta_range = c(0, I
   .check_onset(t0, theta_range)
   extra <- .onset_label(t0, theta_range)
   label <- if (is.null(h)) {
-    sprintf("De Roos\u2013Jacobs (default widths for L = %s%s%s)", format(L),
+    sprintf("tvp (default widths for L = %s%s%s)", format(L),
             if (a != 0.5) sprintf("; a = %s", format(a)) else "", extra)
   } else {
-    .drj_label(h, a, extra)
+    .tvp_label(h, a, extra)
   }
-  .new_weight("esurv_weight_drj",
+  .new_weight("esurv_weight_tvp",
               list(L = L, h = if (is.null(h)) NULL else as.numeric(h), a = as.numeric(a),
                    t0 = as.numeric(t0), theta_range = as.numeric(theta_range)),
               label)
@@ -222,13 +222,13 @@ print.esurv_weight <- function(x, ...) {
   if (inherits(weight, "esurv_weight")) return(weight)
   if (is.function(weight)) return(weight_function(weight))
   if (!is.character(weight) || length(weight) != 1L) {
-    stop("`weight` must be a weight such as `weight_drj()` or `weight_oracle()`, ",
+    stop("`weight` must be a weight such as `weight_tvp()` or `weight_oracle()`, ",
          "a single character string, or a function.")
   }
   args <- list(...)
   or <- function(x, default) if (is.null(x)) default else x
-  if (identical(weight, "drj") && is.null(args[["L"]]) && is.null(args[["h"]])) {
-    stop("The weight \"drj\", the default of esurvdiff(), is the De Roos\u2013Jacobs test. ",
+  if (identical(weight, "tvp") && is.null(args[["L"]]) && is.null(args[["h"]])) {
+    stop("The weight \"tvp\", the default of esurvdiff(), is the time-varying prequential (TVP) test. ",
          "It needs the planned length of follow-up `L`, e.g. `L = 5`, or window widths `h`. ",
          "Use `weight = \"logrank\"` for the log-rank weight.")
   }
@@ -238,10 +238,10 @@ print.esurv_weight <- function(x, ...) {
     "logrank"    = weight_logrank(),
     "av_logrank" = weight_av_logrank(theta = args[["theta"]], t0 = t0,
                                      theta_range = theta_range),
-    "drj"        = weight_drj(L = args[["L"]], h = args[["h"]], a = or(args[["a"]], 0.5),
+    "tvp"        = weight_tvp(L = args[["L"]], h = args[["h"]], a = or(args[["a"]], 0.5),
                               t0 = t0, theta_range = theta_range),
     stop(sprintf(paste0("Unknown built-in weight: \"%s\". Use one of \"logrank\", ",
-                        "\"av_logrank\", \"drj\", a weight object, or a function."), weight))
+                        "\"av_logrank\", \"tvp\", a weight object, or a function."), weight))
   )
 }
 
@@ -251,11 +251,11 @@ print.esurv_weight <- function(x, ...) {
   }
 }
 
-.drj_label <- function(h, a, extra = "") {
+.tvp_label <- function(h, a, extra = "") {
   fmt  <- function(x) paste(formatC(x, digits = 4, format = "g", width = 1), collapse = ", ")
   core <- if (length(h) == 1L) sprintf("h = %s", fmt(h)) else sprintf("mixture over h = %s", fmt(h))
   if (a != 0.5) core <- sprintf("%s; a = %s", core, format(a))
-  sprintf("De Roos\u2013Jacobs (%s%s)", core, extra)
+  sprintf("tvp (%s%s)", core, extra)
 }
 
 .check_onset <- function(t0, theta_range) {
@@ -311,8 +311,8 @@ print.esurv_weight <- function(x, ...) {
     } else {
       list(kind = 1L, params = c(list(theta = w$theta), .onset_params(w)), label = w$label)
     }
-  } else if (inherits(w, "esurv_weight_drj")) {
-    h <- if (is.null(w$h)) drj_widths(w$L, n) else w$h
+  } else if (inherits(w, "esurv_weight_tvp")) {
+    h <- if (is.null(w$h)) tvp_widths(w$L, n) else w$h
     params <- c(list(h = as.numeric(h), a = w$a), .onset_params(w))
     extra  <- .onset_label(w$t0, w$theta_range)
     if (!is.null(w[["shape"]])) {
@@ -321,7 +321,7 @@ print.esurv_weight <- function(x, ...) {
       params$mask  <- as.numeric(sh$mask)
       extra <- paste0(extra, w[["shape_label"]])
     }
-    list(kind = 4L, params = params, label = .drj_label(h, w$a, extra))
+    list(kind = 4L, params = params, label = .tvp_label(h, w$a, extra))
   } else {
     stop("Unknown weight class: ", class(w)[1L], ".")
   }

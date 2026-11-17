@@ -1,5 +1,5 @@
 # Tests for the ready-made settings: weight_ph(), weight_delayed(),
-# weight_waning() and weight_crossing(), with the De Roos–Jacobs plug-in as the
+# weight_waning() and weight_crossing(), with the TVP plug-in as the
 # default for the effect size.
 
 fit_w <- function(dat, w) {
@@ -19,8 +19,8 @@ fixtures <- list(safe_test_data(), safe_test_data_ties())
 test_that("weight_ph handles the effect size in four ways", {
   pr <- prior_lognormal(0, 0.5, n = 5)
   for (dat in fixtures) {
-    expect_same_fit(dat, weight_ph(), weight_drj(h = Inf))
-    expect_same_fit(dat, weight_ph(theta_range = c(0, 1)), weight_drj(h = Inf, theta_range = c(0, 1)))
+    expect_same_fit(dat, weight_ph(), weight_tvp(h = Inf))
+    expect_same_fit(dat, weight_ph(theta_range = c(0, 1)), weight_tvp(h = Inf, theta_range = c(0, 1)))
     expect_same_fit(dat, weight_ph("cox"), weight_av_logrank())
     expect_same_fit(dat, weight_ph(0.5), weight_av_logrank(0.5))
     expect_same_fit(dat, weight_ph(pr), weight_oracle(hr_ph, params = list(theta = pr)))
@@ -30,14 +30,14 @@ test_that("weight_ph handles the effect size in four ways", {
 
 test_that("weight_delayed mixes the plug-in over the onsets", {
   onsets <- c(1, 2, 3)
-  drj_at <- function(s, ...) weight_drj(h = Inf, t0 = s, ...)
+  tvp_at <- function(s, ...) weight_tvp(h = Inf, t0 = s, ...)
   for (dat in fixtures) {
-    expect_same_fit(dat, weight_delayed(onsets), weight_mixture(lapply(onsets, drj_at)))
-    expect_same_fit(dat, weight_delayed(2), drj_at(2))
+    expect_same_fit(dat, weight_delayed(onsets), weight_mixture(lapply(onsets, tvp_at)))
+    expect_same_fit(dat, weight_delayed(2), tvp_at(2))
     expect_same_fit(dat, weight_delayed(onsets, theta_range = c(0, 1)),
-                    weight_mixture(lapply(onsets, drj_at, theta_range = c(0, 1))))
+                    weight_mixture(lapply(onsets, tvp_at, theta_range = c(0, 1))))
     expect_same_fit(dat, weight_delayed(prior_grid(onsets, c(1, 2, 1))),
-                    weight_mixture(lapply(onsets, drj_at), prior = c(1, 2, 1)))
+                    weight_mixture(lapply(onsets, tvp_at), prior = c(1, 2, 1)))
     expect_same_fit(dat, weight_delayed(onsets, "cox"),
                     weight_mixture(lapply(onsets, function(s) weight_av_logrank(t0 = s))))
     expect_same_fit(dat, weight_delayed(onsets, theta = prior_beta(5, 5, n = 5)),
@@ -46,9 +46,9 @@ test_that("weight_delayed mixes the plug-in over the onsets", {
     expect_same_fit(dat, weight_delayed(onsets, theta = 0.5),
                     weight_oracle(hr_delayed, params = list(t0 = onsets, theta = 0.5)))
   }
-  expect_match(weight_delayed(onsets)$label, "delayed effect: De Roos\u2013Jacobs after 3 onsets")
+  expect_match(weight_delayed(onsets)$label, "delayed effect: tvp after 3 onsets")
   fit <- fit_w(safe_test_data(), weight_delayed(onsets))
-  expect_equal(fit$weight_label, "delayed effect: De Roos\u2013Jacobs after 3 onsets in [1, 3]")
+  expect_equal(fit$weight_label, "delayed effect: tvp after 3 onsets in [1, 3]")
 })
 
 

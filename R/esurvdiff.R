@@ -16,8 +16,8 @@
 #'   `formula`, as in [survival::survdiff()]. The default, from
 #'   `getOption("na.action")`, is usually [stats::na.omit()].
 #' @param weight The weight of the test martingale (see Details). The default
-#'   `"drj"` is the De Roos–Jacobs test, called the time-varying prequential
-#'   test in the paper. It needs the planned length of follow-up `L` in `...`.
+#'   `"tvp"` is the time-varying prequential (TVP) test.
+#'   It needs the planned length of follow-up `L` in `...`.
 #'   Other choices: the shortcuts `"logrank"` and `"av_logrank"`, a weight from
 #'   [weights], [settings] or [weight_oracle()], or a function of `state`.
 #' @param alpha Significance level. Default `0.05`. It comes after `...` and
@@ -26,12 +26,12 @@
 #' \itemize{
 #'   \item `theta` for `"av_logrank"`: the hazard ratio under the
 #'     alternative. Without `theta`, it is estimated from the earlier events.
-#'   \item `L`, `h` and `a` for `"drj"`: the planned length of follow-up,
+#'   \item `L`, `h` and `a` for `"tvp"`: the planned length of follow-up,
 #'     the window widths and the shrinkage constant.
 #'   \item `t0` and `theta_range` for both: an onset and a range for the
 #'     estimated hazard ratio.
 #' }
-#' See [weight_av_logrank()] and [weight_drj()] for details.
+#' See [weight_av_logrank()] and [weight_tvp()] for details.
 #'
 #' @details
 #' Notation: \eqn{\alpha_j(t)} is the hazard of group \eqn{j}, and
@@ -50,7 +50,7 @@
 #' ratio. For \eqn{\theta < 1} it is positive, and \eqn{E(t)} grows at
 #' events in group 1.
 #'
-#' The `"drj"` weight is the oracle weight at an estimate of \eqn{\theta(t)}
+#' The `"tvp"` weight is the oracle weight at an estimate of \eqn{\theta(t)}
 #' from the events before \eqn{t}. For a window width \eqn{h \in (0, \infty]}
 #' the estimate is
 #' \deqn{\widehat\theta_h(t) =
@@ -62,7 +62,7 @@
 #' window holds few events. For \eqn{h = \infty} and \eqn{a = 0} this is the
 #' Mantel–Haenszel estimate of a constant hazard ratio. By default,
 #' \eqn{E(t)} is the average of the test martingales over the widths
-#' [drj_widths()].
+#' [tvp_widths()].
 #'
 #' A weight from [weight_mixture()], or from [weight_oracle()] with a prior,
 #' averages several test martingales. The average is again a test
@@ -167,7 +167,7 @@
 #' trial <- data.frame(time = pmin(tt, cc), status = as.integer(tt <= cc),
 #'                     arm = factor(rep(c("control", "treatment"), each = n)))
 #'
-#' # Default: the De Roos–Jacobs test, with planned
+#' # Default: the TVP test, with planned
 #' # follow-up L = 3
 #' fit <- esurvdiff(Surv(time, status) ~ arm, data = trial, L = 3)
 #' fit
@@ -203,11 +203,11 @@
 #' }
 #' esurvdiff(Surv(time, status) ~ arm, data = trial, weight = after_onset(0.5))
 #'
-#' @seealso [weights], [weight_oracle()], [weight_mixture()], [drj_widths()]
+#' @seealso [weights], [weight_oracle()], [weight_mixture()], [tvp_widths()]
 #' @importFrom stats model.frame model.response setNames
 #' @importFrom survival Surv
 #' @export
-esurvdiff <- function(formula, data, subset, na.action, weight = "drj", ...,
+esurvdiff <- function(formula, data, subset, na.action, weight = "tvp", ...,
                       alpha = 0.05) {
   cl <- match.call()
   alpha_specified <- !missing(alpha)

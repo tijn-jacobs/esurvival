@@ -10,7 +10,7 @@ Description: Two-sample tests for right-censored data built from test
     right-censored data". Every admissible predictable weight
     gives a test martingale, so the tests control the type I error at every
     sample size and under continuous monitoring. Provides the
-    De Roos–Jacobs time-varying prequential test, oracle weights for
+    time-varying prequential (TVP) test, oracle weights for
     hazard-ratio families with mixtures over priors, ready-made weights for
     proportional hazards and for delayed, waning and crossing effects, and
     user-defined weights.

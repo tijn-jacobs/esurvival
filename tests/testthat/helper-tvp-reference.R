@@ -1,4 +1,4 @@
-# Reference R implementation of the De Roos–Jacobs weight: time-varying
+# Reference R implementation of the TVP weight: time-varying
 # prequential estimate of the hazard ratio with window width h and shrinkage
 # constant a, one plug-in test martingale per width in h and their average. Used
 # only to verify the C++ kernel. The block factor at a tied time is the
@@ -7,7 +7,7 @@
 # Convention: theta = alpha_2 / alpha_1. For several widths the returned
 # theta_hat is the value implied by the evidence-weighted average weight.
 
-.drj_reference <- function(events, h, a = 0.5) {
+.tvp_reference <- function(events, h, a = 0.5) {
   K <- nrow(events)
   J <- length(h)
   S1 <- S2 <- log_e <- numeric(J)

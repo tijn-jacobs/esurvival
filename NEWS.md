@@ -8,7 +8,7 @@ type I error at every sample size and under continuous monitoring.
   `survival::survdiff()` and the methods `print()`, `summary()`, `plot()`,
   `lines()` and `as.data.frame()`. `plot_testmartingales()` compares several
   tests in one figure.
-* Weights: the De Roos-Jacobs time-varying prequential test (the default), the
+* Weights: the time-varying prequential (TVP) test (the default), the
   anytime-valid log-rank test, oracle weights for any hazard-ratio function with
   mixtures over priors, mixtures of any weights, and weights of your own.
 * Ready-made settings for proportional hazards and for delayed, waning and

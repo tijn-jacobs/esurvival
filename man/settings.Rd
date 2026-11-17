@@ -8,14 +8,14 @@
 \alias{weight_crossing}
 \title{Ready-made weights for common alternatives}
 \usage{
-weight_ph(theta = "drj", theta_range = c(0, Inf), h = Inf, a = 0.5)
+weight_ph(theta = "tvp", theta_range = c(0, Inf), h = Inf, a = 0.5)
 
-weight_delayed(t0, theta = "drj", theta_range = c(0, Inf), h = Inf, a = 0.5)
+weight_delayed(t0, theta = "tvp", theta_range = c(0, Inf), h = Inf, a = 0.5)
 
 weight_waning(
   L = NULL,
   window = NULL,
-  theta = "drj",
+  theta = "tvp",
   theta_range = c(0, Inf),
   h = Inf,
   a = 0.5
@@ -24,15 +24,15 @@ weight_waning(
 weight_crossing(L = NULL, t_star = NULL, gamma = seq(-2, 2, by = 0.25))
 }
 \arguments{
-\item{theta}{The effect size: \code{"drj"} (default), \code{"cox"}, a number, a
+\item{theta}{The effect size: \code{"tvp"} (default), \code{"cox"}, a number, a
 vector or a prior.}
 
 \item{theta_range}{The range of an estimated hazard ratio. Default
 \code{c(0, Inf)}. Use \code{c(0, 1)} for a one-sided test of a lower hazard in
 group 2.}
 
-\item{h, a}{The window widths and the shrinkage constant of the De
-Roos–Jacobs estimate (see \code{\link[=weight_drj]{weight_drj()}}).}
+\item{h, a}{The window widths and the shrinkage constant of the
+TVP estimate (see \code{\link[=weight_tvp]{weight_tvp()}}).}
 
 \item{t0}{The onset: a number, a vector of plausible onsets or a prior.}
 
@@ -74,7 +74,7 @@ mixes over \eqn{t^\ast \in \{0.05, 0.15, \ldots, 0.95\} \times L} and
 
 The effect size \eqn{\theta^\ast} is set by \code{theta}:
 \itemize{
-\item \code{"drj"} (default): the De Roos–Jacobs estimate from the events at which
+\item \code{"tvp"} (default): the time-varying prequential (TVP) estimate from the events at which
 the full effect acts. With the default \code{h = Inf}, all these events count
 equally. For a waning period with \eqn{t_1 = 0} there are no such
 events, and the weight is zero.
@@ -90,7 +90,7 @@ Fix all choices before seeing the data. They affect the power, never the
 validity.
 }
 \examples{
-weight_ph()                                       # De Roos–Jacobs, all past events
+weight_ph()                                       # TVP, all past events
 weight_ph(prior_lognormal(0, 0.5, n = 20))        # mixture over the effect size
 weight_delayed(t0 = c(1, 2, 3))                   # plug-in after each onset, mixed
 weight_delayed(t0 = c(1, 2, 3), theta_range = c(0, 1))   # benefit only

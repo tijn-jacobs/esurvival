@@ -36,8 +36,8 @@ test_that("vectorised weights work in mixtures and flag inadmissible weights", {
   dat <- safe_test_data_ties()
   fv  <- weight_function(function(s) (1 - s$S_hat) * s$Y1 * s$Y2 / s$Y, vectorised = TRUE)
   fl  <- weight_function(function(s) (1 - s$S_hat) * s$Y1 * s$Y2 / s$Y)
-  expect_equal(fit_w(dat, weight_mixture(fv, weight_drj(h = 2)))$events$e_value,
-               fit_w(dat, weight_mixture(fl, weight_drj(h = 2)))$events$e_value,
+  expect_equal(fit_w(dat, weight_mixture(fv, weight_tvp(h = 2)))$events$e_value,
+               fit_w(dat, weight_mixture(fl, weight_tvp(h = 2)))$events$e_value,
                tolerance = 1e-10)
   expect_same_as_loop(dat, function(s) 10 * s$Y2)
   expect_false(fit_w(dat, weight_function(function(s) 10 * s$Y2, vectorised = TRUE))$admissible)

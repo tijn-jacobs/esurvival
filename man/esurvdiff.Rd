@@ -4,7 +4,7 @@
 \alias{esurvdiff}
 \title{Two-sample test with a test martingale}
 \usage{
-esurvdiff(formula, data, subset, na.action, weight = "drj", ..., alpha = 0.05)
+esurvdiff(formula, data, subset, na.action, weight = "tvp", ..., alpha = 0.05)
 }
 \arguments{
 \item{formula}{\code{Surv(time, status) ~ group}, with a grouping variable that
@@ -21,8 +21,8 @@ as in \code{\link[survival:survdiff]{survival::survdiff()}}.}
 \code{getOption("na.action")}, is usually \code{\link[stats:na.fail]{stats::na.omit()}}.}
 
 \item{weight}{The weight of the test martingale (see Details). The default
-\code{"drj"} is the De Roos–Jacobs test, called the time-varying prequential
-test in the paper. It needs the planned length of follow-up \code{L} in \code{...}.
+\code{"tvp"} is the time-varying prequential (TVP) test.
+It needs the planned length of follow-up \code{L} in \code{...}.
 Other choices: the shortcuts \code{"logrank"} and \code{"av_logrank"}, a weight from
 \link{weights}, \link{settings} or \code{\link[=weight_oracle]{weight_oracle()}}, or a function of \code{state}.}
 
@@ -30,12 +30,12 @@ Other choices: the shortcuts \code{"logrank"} and \code{"av_logrank"}, a weight 
 \itemize{
 \item \code{theta} for \code{"av_logrank"}: the hazard ratio under the
 alternative. Without \code{theta}, it is estimated from the earlier events.
-\item \code{L}, \code{h} and \code{a} for \code{"drj"}: the planned length of follow-up,
+\item \code{L}, \code{h} and \code{a} for \code{"tvp"}: the planned length of follow-up,
 the window widths and the shrinkage constant.
 \item \code{t0} and \code{theta_range} for both: an onset and a range for the
 estimated hazard ratio.
 }
-See \code{\link[=weight_av_logrank]{weight_av_logrank()}} and \code{\link[=weight_drj]{weight_drj()}} for details.}
+See \code{\link[=weight_av_logrank]{weight_av_logrank()}} and \code{\link[=weight_tvp]{weight_tvp()}} for details.}
 
 \item{alpha}{Significance level. Default \code{0.05}. It comes after \code{...} and
 must be named in full.}
@@ -95,7 +95,7 @@ It makes \eqn{E(t)} grow fastest when \eqn{\theta} is the true hazard
 ratio. For \eqn{\theta < 1} it is positive, and \eqn{E(t)} grows at
 events in group 1.
 
-The \code{"drj"} weight is the oracle weight at an estimate of \eqn{\theta(t)}
+The \code{"tvp"} weight is the oracle weight at an estimate of \eqn{\theta(t)}
 from the events before \eqn{t}. For a window width \eqn{h \in (0, \infty]}
 the estimate is
 \deqn{\widehat\theta_h(t) =
@@ -107,7 +107,7 @@ constant \eqn{a} (default \eqn{1/2}) pulls the estimate toward one when the
 window holds few events. For \eqn{h = \infty} and \eqn{a = 0} this is the
 Mantel–Haenszel estimate of a constant hazard ratio. By default,
 \eqn{E(t)} is the average of the test martingales over the widths
-\code{\link[=drj_widths]{drj_widths()}}.
+\code{\link[=tvp_widths]{tvp_widths()}}.
 
 A weight from \code{\link[=weight_mixture]{weight_mixture()}}, or from \code{\link[=weight_oracle]{weight_oracle()}} with a prior,
 averages several test martingales. The average is again a test
@@ -180,7 +180,7 @@ cc <- runif(2 * n, 1, 3)
 trial <- data.frame(time = pmin(tt, cc), status = as.integer(tt <= cc),
                     arm = factor(rep(c("control", "treatment"), each = n)))
 
-# Default: the De Roos–Jacobs test, with planned
+# Default: the TVP test, with planned
 # follow-up L = 3
 fit <- esurvdiff(Surv(time, status) ~ arm, data = trial, L = 3)
 fit
@@ -222,5 +222,5 @@ De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 data. Manuscript in preparation.
 }
 \seealso{
-\link{weights}, \code{\link[=weight_oracle]{weight_oracle()}}, \code{\link[=weight_mixture]{weight_mixture()}}, \code{\link[=drj_widths]{drj_widths()}}
+\link{weights}, \code{\link[=weight_oracle]{weight_oracle()}}, \code{\link[=weight_mixture]{weight_mixture()}}, \code{\link[=tvp_widths]{tvp_widths()}}
 }

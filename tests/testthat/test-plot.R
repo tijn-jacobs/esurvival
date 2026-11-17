@@ -63,7 +63,7 @@ test_that("partial matching of `type` works", {
 
 test_that("lines() overlays further fits and plot(km) marks censoring times", {
   dat  <- safe_test_data_ties()
-  fit1 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "drj", h = 2)
+  fit1 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "tvp", h = 2)
   fit2 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "logrank")
 
   pdf(file = NULL)
@@ -86,13 +86,13 @@ test_that("mixtures store their component test martingales for the components pa
   dat <- safe_test_data_ties()
   fit_w <- function(w) esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = w)
 
-  w1  <- weight_drj(h = 2)
+  w1  <- weight_tvp(h = 2)
   w2  <- weight_logrank()
-  fm  <- fit_w(weight_mixture(drj = w1, w2, prior = c(3, 1)))
+  fm  <- fit_w(weight_mixture(tvp = w1, w2, prior = c(3, 1)))
   expect_equal(fm$components$e_value,
                cbind(fit_w(w1)$events$e_value, fit_w(w2)$events$e_value),
                tolerance = 1e-12, ignore_attr = TRUE)
-  expect_equal(fm$components$labels, c("drj", "logrank"))
+  expect_equal(fm$components$labels, c("tvp", "logrank"))
   expect_equal(fm$components$prior, c(0.75, 0.25))
 
   wo <- weight_oracle(hr_delayed, params = list(t0 = c(2, 4), theta = c(0.5, 2)))
@@ -117,7 +117,7 @@ test_that("mixtures store their component test martingales for the components pa
 
 test_that("plot_testmartingales() draws several fits with the legend below or inside", {
   dat  <- safe_test_data_ties()
-  fit1 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "drj", h = 2)
+  fit1 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "tvp", h = 2)
   fit2 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = "logrank")
   fit3 <- esurvdiff(survival::Surv(time, status) ~ arm, data = dat, weight = weight_av_logrank(0.5))
 
