@@ -249,11 +249,10 @@ weight_oracle <- function(hr, params = list()) {
   list(
     log_e      = log_e,
     W          = W,
-    factor     = exp(log_e - c(0, log_e[-K])),
+    factor     = NULL,
     theta_hat  = .implied_theta(events, W),
     admissible = admissible,
     label      = w$label,
-    hr_type    = TRUE,
     components = if (keep) {
       list(log_e  = do.call(cbind, comp),
            labels = .component_labels(w$components),

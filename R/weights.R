@@ -286,10 +286,10 @@ print.esurv_weight <- function(x, ...) {
 # ---------------------------------------------------------------------------
 # Internal: the test martingale of a weight object on an events table.
 #
-# Returns list(log_e, W, factor, theta_hat, admissible, label, hr_type):
+# Returns list(log_e, W, factor, theta_hat, admissible, label):
 # log_e is log E(t) at each distinct event time, W the weight at the start
 # of the time, factor the factor for the time (NULL: derived from log_e),
-# theta_hat the hazard ratio of the weight (NULL if not applicable) and
+# theta_hat the hazard ratio of the weight (NULL or all NA if not applicable) and
 # label the description of the weight as used, e.g. with resolved widths.
 # `n` is the total sample size.
 # ---------------------------------------------------------------------------
@@ -300,7 +300,7 @@ print.esurv_weight <- function(x, ...) {
     res <- if (isTRUE(w$vectorised)) .vectorised_eprocess(events, w$fun)
            else .compute_eprocess_R(events, w$fun)
     return(list(log_e = res$log_e, W = res$W, factor = res$factor, theta_hat = NULL,
-                admissible = res$admissible, label = w$label, hr_type = FALSE))
+                admissible = res$admissible, label = w$label))
   }
 
   spec <- if (inherits(w, "esurv_weight_logrank")) {
@@ -338,10 +338,9 @@ print.esurv_weight <- function(x, ...) {
   list(log_e      = raw$log_e,
        W          = raw$W,
        factor     = raw$factor,
-       theta_hat  = if (all(is.na(raw$theta_hat))) NULL else raw$theta_hat,
+       theta_hat  = raw$theta_hat,
        admissible = as.logical(raw$admissible),
-       label      = spec$label,
-       hr_type    = w$hr_type)
+       label      = spec$label)
 }
 
 # Average of the component test martingales with prior weights; the weight is the
@@ -381,8 +380,7 @@ print.esurv_weight <- function(x, ...) {
        theta_hat  = if (isTRUE(w$hr_type)) .implied_theta(events, W) else NULL,
        admissible = all(vapply(parts, function(p) isTRUE(p$admissible), logical(1))),
        label      = label,
-       hr_type    = w$hr_type,
-       components = list(log_e  = L - rep(lp, each = K),
+       components = list(log_e  = matrix(vapply(parts, `[[`, numeric(K), "log_e"), nrow = K),
                          labels = vapply(seq_along(parts), function(j) {
                            if (nzchar(w$component_names[j])) w$component_names[j]
                            else parts[[j]]$label

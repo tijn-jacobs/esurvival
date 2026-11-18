@@ -67,6 +67,18 @@ test_that("theta_hat is reported when every component is an oracle-type weight",
 })
 
 
+test_that("a component with prior weight zero keeps its own path", {
+  dat <- safe_test_data_ties()
+  w1  <- weight_av_logrank(0.5)
+  w2  <- weight_tvp(h = 2)
+  fm  <- fit_w(dat, weight_mixture(w1, w2, prior = c(1, 0)))
+  expect_equal(fm$events$e_value, fit_w(dat, w1)$events$e_value, tolerance = 1e-12)
+  expect_equal(fm$components$e_value,
+               cbind(fit_w(dat, w1)$events$e_value, fit_w(dat, w2)$events$e_value),
+               tolerance = 1e-12, ignore_attr = TRUE)
+})
+
+
 test_that("nested mixtures flatten and a single component is the component", {
   dat <- safe_test_data_ties()
   w1  <- weight_oracle(0.5)

@@ -255,7 +255,7 @@ esurvdiff <- function(formula, data, subset, na.action, weight = "tvp", ...,
   w   <- .as_weight(weight, ...)
   res <- .weight_eprocess(w, events, n = length(times))
 
-  # ---- 5. Assemble the result -------------------------------------------
+  # ---- 4. Assemble the result -------------------------------------------
   K         <- nrow(events)
   e_vals    <- exp(res$log_e)
   factors   <- if (is.null(res$factor)) exp(res$log_e - c(0, res$log_e[-K])) else res$factor
@@ -438,8 +438,7 @@ esurvdiff <- function(formula, data, subset, na.action, weight = "tvp", ...,
 # censorings (`censored`), the test martingale at the start of the current time
 # (`E`), the Nelson-Aalen and Kaplan-Meier estimates and the risk sets. The
 # censorings and group sizes come from the attributes of `events` set by
-# .build_events(); without them `censored` is empty and the group sizes are
-# the risk sets at the first event.
+# .build_events().
 # ---------------------------------------------------------------------------
 .compute_eprocess_R <- function(events, wfun) {
   K   <- nrow(events)
@@ -449,9 +448,7 @@ esurvdiff <- function(formula, data, subset, na.action, weight = "tvp", ...,
   le  <- numeric(K)
 
   censored <- attr(events, "censored")
-  if (is.null(censored)) censored <- data.frame(t = numeric(0), group = integer(0))
-  n_group <- attr(events, "n_group")
-  if (is.null(n_group)) n_group <- c(events$Y1[1L], events$Y2[1L])
+  n_group  <- attr(events, "n_group")
   past_all <- data.frame(t = events$t, Y1 = events$Y1, Y2 = events$Y2,
                          d1 = events$d1, d2 = events$d2)
 
@@ -532,7 +529,6 @@ esurvdiff <- function(formula, data, subset, na.action, weight = "tvp", ...,
   d1 <- as.integer(events$d1)
   d2 <- as.integer(events$d2)
   n_group <- attr(events, "n_group")
-  if (is.null(n_group)) n_group <- c(Y1[1L], Y2[1L])
 
   # Lattice points in the layout of node_eprocess_cpp().
   size <- (d1 + 1L) * (d2 + 1L)
@@ -606,7 +602,7 @@ esurvdiff <- function(formula, data, subset, na.action, weight = "tvp", ...,
   W_nodes <- numeric(length(blk))
   W_nodes[used] <- W
   r <- node_eprocess_cpp(Y1, Y2, d1, d2, W_nodes)
-  list(W = r$W, factor = r$factor, e_value = exp(r$log_e), log_e = r$log_e,
+  list(W = r$W, factor = r$factor, log_e = r$log_e,
        admissible = as.logical(r$admissible))
 }
 

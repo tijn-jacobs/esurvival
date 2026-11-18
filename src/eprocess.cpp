@@ -2,8 +2,9 @@
 //
 // Mirrors the R reference implementation in .compute_eprocess_R()
 // (R/esurvdiff.R). Built-in weights are dispatched inline by an integer
-// kind so the whole loop stays inside C++; user-supplied R-function
-// weights are handled on the R side via the callback path.
+// kind so the whole loop stays inside C++. User-supplied R-function
+// weights run in the R loop, or, when vectorised, are evaluated once in R
+// and passed to node_eprocess_cpp().
 //
 // Convention: group 1 = first factor level, group 2 = second.
 // At each event the one-event factor is
@@ -34,7 +35,7 @@ using namespace Rcpp;
 
 namespace {
 
-// Value 2 belonged to the retired adaptive weight; the numbers are kept stable.
+// Value 2 belonged to the retired adaptive weight and is rejected.
 enum WeightKind {
     WkLogrank              = 0,
     WkAvLogrank            = 1,
@@ -62,10 +63,14 @@ inline double clip_theta(double theta, double lo, double hi) {
 // is group 1 with probability (d1 - k1) / (d - k1 - k2). Risk sets at a
 // lattice point are those of the tie-broken sequence. Returns U(0, 0); W0
 // receives the weight at the block start.
+//
+// weight_at(k1, k2, y1, y2) gives the weight at the lattice point (k1, k2)
+// with risk sets y1 = Y1 - k1 and y2 = Y2 - k2.
 
-inline double block_factor(int Y1, int Y2, int d1, int d2,
-                           bool logrank, double theta,
-                           double& W0, bool& admissible) {
+template <class WeightAt>
+inline double block_factor_at(int Y1, int Y2, int d1, int d2,
+                              WeightAt weight_at,
+                              double& W0, bool& admissible) {
     const int d  = d1 + d2;
     const int n2 = d2 + 1;
     const double eps = std::numeric_limits<double>::epsilon();
@@ -80,7 +85,7 @@ inline double block_factor(int Y1, int Y2, int d1, int d2,
             const int y2 = Y2 - k2;
             if (y1 == 0 || y2 == 0) continue;   // one arm exhausted: remaining factors are 1
 
-            const double W = weight_value(logrank, y1, y2, theta);
+            const double W = weight_at(k1, k2, y1, y2);
 
             double tot = 0.0;
             if (k1 < d1) {
@@ -104,6 +109,17 @@ inline double block_factor(int Y1, int Y2, int d1, int d2,
         }
     }
     return U[0];
+}
+
+// The block factor for the log-rank weight or the oracle weight at theta.
+inline double block_factor(int Y1, int Y2, int d1, int d2,
+                           bool logrank, double theta,
+                           double& W0, bool& admissible) {
+    return block_factor_at(Y1, Y2, d1, d2,
+                           [=](int, int, int y1, int y2) {
+                               return weight_value(logrank, y1, y2, theta);
+                           },
+                           W0, admissible);
 }
 
 // -------- Prequential AV-logrank: smoothed-MLE helpers ---------------------
@@ -440,7 +456,6 @@ List compute_eprocess_cpp(NumericVector t,
 
     NumericVector W_out(K);
     NumericVector factor_out(K);
-    NumericVector eval_out(K);
     NumericVector log_e_out(K);
     NumericVector theta_hat_out(K, NA_REAL);
 
@@ -571,14 +586,12 @@ List compute_eprocess_cpp(NumericVector t,
 
         W_out[k]      = Wk;
         factor_out[k] = f;
-        eval_out[k]   = std::exp(log_running);
         log_e_out[k]  = log_running;
     }
 
     return List::create(
         _["W"]          = W_out,
         _["factor"]     = factor_out,
-        _["e_value"]    = eval_out,
         _["log_e"]      = log_e_out,
         _["admissible"] = admissible,
         _["theta_hat"]  = theta_hat_out
@@ -593,7 +606,7 @@ List compute_eprocess_cpp(NumericVector t,
 // points (k1, k2), 0 <= k1 <= d1, 0 <= k2 <= d2, at the position
 // offset_k + k1 * (d2 + 1) + k2, with offset_k = sum_{j < k} (d1_j + 1)(d2_j + 1).
 // Points that are not used (the terminal point, an exhausted group) are
-// ignored. The recursion is the one of block_factor().
+// ignored. The recursion is block_factor_at().
 
 // [[Rcpp::export]]
 List node_eprocess_cpp(IntegerVector Y1,
@@ -605,45 +618,27 @@ List node_eprocess_cpp(IntegerVector Y1,
     if (Y2.size() != K || d1.size() != K || d2.size() != K) {
         stop("node_eprocess_cpp: Y1, Y2, d1, d2 must have the same length.");
     }
-    const double eps = std::numeric_limits<double>::epsilon();
     NumericVector W_out(K), factor_out(K), log_e_out(K);
     bool admissible = true;
     double log_running = 0.0;
     R_xlen_t offset = 0;
 
     for (int k = 0; k < K; ++k) {
-        const int D1 = d1[k], D2 = d2[k], d = D1 + D2, n2 = D2 + 1;
+        const int D1 = d1[k], D2 = d2[k], n2 = D2 + 1;
         if (offset + static_cast<R_xlen_t>(D1 + 1) * n2 > W_nodes.size()) {
             stop("node_eprocess_cpp: `W_nodes` is too short.");
         }
-        std::vector<double> U(static_cast<size_t>(D1 + 1) * n2, 1.0);
         double W0 = 0.0;
-        for (int k1 = D1; k1 >= 0; --k1) {
-            for (int k2 = D2; k2 >= 0; --k2) {
-                if (k1 == D1 && k2 == D2) continue;
-                const int y1 = Y1[k] - k1;
-                const int y2 = Y2[k] - k2;
-                if (y1 == 0 || y2 == 0) continue;
-                const double W = W_nodes[offset + static_cast<R_xlen_t>(k1) * n2 + k2];
-                double tot = 0.0;
-                if (k1 < D1) {
-                    double f = 1.0 + W / static_cast<double>(y1);
-                    if (f <= 0.0) { admissible = false; f = eps; }
-                    tot += (D1 - k1) * f * U[static_cast<size_t>(k1 + 1) * n2 + k2];
-                }
-                if (k2 < D2) {
-                    double f = 1.0 - W / static_cast<double>(y2);
-                    if (f <= 0.0) { admissible = false; f = eps; }
-                    tot += (D2 - k2) * f * U[static_cast<size_t>(k1) * n2 + (k2 + 1)];
-                }
-                U[static_cast<size_t>(k1) * n2 + k2] = tot / (d - k1 - k2);
-                if (k1 == 0 && k2 == 0) W0 = W;
-            }
-        }
+        const double f = block_factor_at(
+            Y1[k], Y2[k], D1, D2,
+            [&](int k1, int k2, int, int) {
+                return W_nodes[offset + static_cast<R_xlen_t>(k1) * n2 + k2];
+            },
+            W0, admissible);
         offset += static_cast<R_xlen_t>(D1 + 1) * n2;
-        log_running += std::log(U[0]);
+        log_running += std::log(f);
         W_out[k]      = W0;
-        factor_out[k] = U[0];
+        factor_out[k] = f;
         log_e_out[k]  = log_running;
     }
 

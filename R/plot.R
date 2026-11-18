@@ -174,19 +174,18 @@ plot.esurvdiff <- function(x,
   }
 
   # Compute upper y limit from both groups' terminal A.
+  na     <- function(d, Y) cumsum(d / Y)
   na_max <- max(
-    .group_path(x$events, "d1", "Y1", function(d, Y) cumsum(d / Y))$y,
-    .group_path(x$events, "d2", "Y2", function(d, Y) cumsum(d / Y))$y,
+    .group_path(x$events, "d1", "Y1", na)$y,
+    .group_path(x$events, "d2", "Y2", na)$y,
     0
   )
 
   plot(NA, type = "n", xlim = c(0, t_max), ylim = c(0, na_max * 1.05),
        xlab = xlab, ylab = ylab, main = main, ...)
-  .add_step_path(x$events, "d1", "Y1", t_max,
-                 fn = function(d, Y) cumsum(d / Y), start_y = 0,
+  .add_step_path(x$events, "d1", "Y1", t_max, fn = na, start_y = 0,
                  col = col[1L], lwd = lwd)
-  .add_step_path(x$events, "d2", "Y2", t_max,
-                 fn = function(d, Y) cumsum(d / Y), start_y = 0,
+  .add_step_path(x$events, "d2", "Y2", t_max, fn = na, start_y = 0,
                  col = col[2L], lwd = lwd)
   .add_legend(legend_pos, lev, col = col, lwd = lwd, ncol = 2L)
 }
@@ -204,13 +203,15 @@ plot.esurvdiff <- function(x,
                               main = "Cumulative-hazard difference",
                               ...) {
   ev <- x$events
-
-  incr <- ifelse(ev$Y1 > 0, ev$d1 / ev$Y1, 0) - ifelse(ev$Y2 > 0, ev$d2 / ev$Y2, 0)
-  X    <- cumsum(incr)
-
-  plot(c(0, ev$t), c(0, X), type = "s",
+  plot(c(0, ev$t), c(0, .hazard_diff(ev)), type = "s",
        col = col, lwd = lwd,
        xlab = xlab, ylab = ylab, main = main, ...)
+}
+
+# Difference of the Nelson-Aalen estimates, group 1 minus group 2, at the
+# event times.
+.hazard_diff <- function(ev) {
+  cumsum(ifelse(ev$Y1 > 0, ev$d1 / ev$Y1, 0) - ifelse(ev$Y2 > 0, ev$d2 / ev$Y2, 0))
 }
 
 
@@ -230,7 +231,7 @@ plot.esurvdiff <- function(x,
                          ylim       = c(0, 1),
                          ...) {
   a <- .plot_alpha(x, alpha, show_alpha)
-  p <- 1 / pmax(1, cummax(x$events$e_value))
+  p <- 1 / .running_sup(x$events$e_value)
   plot(x$events$t, p, type = "s",
        col = col, lwd = lwd,
        xlab = xlab, ylab = ylab, main = main,
@@ -300,7 +301,8 @@ plot.esurvdiff <- function(x,
                             ...) {
   if (is.null(x$events$theta_hat)) {
     stop("`theta_hat` is only available for plug-in fits (prequential ",
-         "`av_logrank` with theta omitted or NULL, `tvp`) and oracle weights.")
+         "`av_logrank` with theta omitted or NULL, `tvp`), oracle weights ",
+         "and mixtures of these.")
   }
   plot(x$events$t, x$events$theta_hat, type = "s",
        col = col, lwd = lwd,
@@ -393,14 +395,13 @@ lines.esurvdiff <- function(x,
   ev   <- x$events
   y <- switch(type,
     testmartingale = ev$e_value,
-    pvalue      = 1 / pmax(1, cummax(ev$e_value)),
+    pvalue      = 1 / .running_sup(ev$e_value),
     weight      = ev$W,
     theta_hat   = {
       if (is.null(ev$theta_hat)) stop("This fit has no `theta_hat`.")
       ev$theta_hat
     },
-    hazard_diff = cumsum(ifelse(ev$Y1 > 0, ev$d1 / ev$Y1, 0) -
-                         ifelse(ev$Y2 > 0, ev$d2 / ev$Y2, 0))
+    hazard_diff = .hazard_diff(ev)
   )
   lines(ev$t, y, type = "s", col = col, lwd = lwd, lty = lty, ...)
   invisible(x)

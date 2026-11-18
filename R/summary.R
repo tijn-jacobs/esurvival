@@ -45,7 +45,7 @@ summary.esurvdiff <- function(object, times = NULL, ...) {
   # Number of event times at or before each time; E is constant in between.
   idx   <- findInterval(times, ev$t)
   e_val <- c(1, ev$e_value)[idx + 1L]
-  e_sup <- cummax(c(1, ev$e_value))[idx + 1L]
+  e_sup <- c(1, .running_sup(ev$e_value))[idx + 1L]
 
   # At risk at t: subjects with follow-up time >= t.
   cens <- object$censored
@@ -141,7 +141,11 @@ print.summary.esurvdiff <- function(x, digits = max(3L, getOption("digits") - 3L
 #' @export
 as.data.frame.esurvdiff <- function(x, row.names = NULL, optional = FALSE, ...) {
   out <- x$events
-  out$e_sup   <- cummax(pmax(1, out$e_value))
+  out$e_sup   <- .running_sup(out$e_value)
   out$p_value <- 1 / out$e_sup
   as.data.frame(out, row.names = row.names, optional = optional)
 }
+
+
+# Running supremum of the test martingale, including E(0) = 1.
+.running_sup <- function(e_value) pmax(1, cummax(e_value))
