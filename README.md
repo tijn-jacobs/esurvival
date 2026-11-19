@@ -15,7 +15,7 @@ optional stopping.
 
 The package implements the methods of:
 
-> _Test martingales for right-censored data_ D. de Roos and T. Jacobs
+> _Test martingales for right-censored data_, D. de Roos and T. Jacobs,
 > Manuscript in preparation (2026).
 
 ## ⭐ The idea
