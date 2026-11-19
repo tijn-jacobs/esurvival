@@ -108,7 +108,8 @@ Earlier trials suggest that vitamin D lowers cancer mortality only after two to
 four years.
 We therefore fix the onsets 2, 3 and 4 years before we look at the data.
 `weight_delayed()` sets the weight to zero before each onset and estimates the
-hazard ratio from the events after it.
+hazard ratio from the events after it, with the time-varying prequential
+(TVP) estimate (`"tvp"` in the output below).
 It then averages the three test martingales:
 
 ```{r example}
@@ -145,6 +146,9 @@ It grows once the hazards separate:
 plot(vitamin_delayed)
 ```
 
+The analysis of the VITAL data in the paper can be reproduced on these
+synthetic data with `demo("vitamineD", package = "esurvival")`.
+
 ## 📄 Documentation
 
 - `vignette("two-sample")`: a worked tour of the package, from the default test
@@ -153,6 +157,8 @@ plot(vitamin_delayed)
 - `?settings`: proportional hazards, delayed, waning and crossing effects
 - `?weights`, `?weight_oracle`, `?priors`, `?hazard_ratios`: weights, mixtures and priors
 - `?plot.esurvdiff`, `?summary.esurvdiff`: plots and monitoring summaries
+- `demo("vitamineD", package = "esurvival")`: the data analysis of the paper on
+  the synthetic `vitamineD` data
 
 ## 🤝 Contributing
 

@@ -46,4 +46,8 @@ Mora, S., et al. (2019). Vitamin D supplements and prevention of cancer
 and cardiovascular disease. \emph{The New England Journal of Medicine}
 380:33-44. \url{https://doi.org/10.1056/NEJMoa1809944}
 }
+\seealso{
+\code{demo("vitamineD", package = "esurvival")} for the data analysis of
+De Roos and Jacobs (2026) on these data.
+}
 \keyword{datasets}

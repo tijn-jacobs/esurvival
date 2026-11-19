@@ -35,4 +35,7 @@
 #'
 #' # Cumulative hazards of death from cancer
 #' plot(fit, type = "na")
+#'
+#' @seealso `demo("vitamineD", package = "esurvival")` for the data analysis of
+#'   De Roos and Jacobs (2026) on these data.
 "vitamineD"
