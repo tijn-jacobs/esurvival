@@ -75,7 +75,25 @@ inline double block_factor_at(int Y1, int Y2, int d1, int d2,
     const int n2 = d2 + 1;
     const double eps = std::numeric_limits<double>::epsilon();
 
-    std::vector<double> U(static_cast<size_t>(d1 + 1) * n2, 1.0);
+    // Single event, the common case: the lattice is the one point (0, 0) and
+    // U(0, 0) is the one-event factor. Same arithmetic as the general loop.
+    if (d == 1) {
+        W0 = 0.0;
+        if (Y1 == 0 || Y2 == 0) return 1.0;
+        const double W = weight_at(0, 0, Y1, Y2);
+        W0 = W;
+        double f = (d1 == 1) ? 1.0 + W / static_cast<double>(Y1)
+                             : 1.0 - W / static_cast<double>(Y2);
+        if (f <= 0.0) {
+            admissible = false;
+            f = eps;
+        }
+        return f;
+    }
+
+    // Scratch lattice, reused across calls to avoid an allocation per block.
+    static thread_local std::vector<double> U;
+    U.assign(static_cast<size_t>(d1 + 1) * n2, 1.0);
 
     W0 = 0.0;
     for (int k1 = d1; k1 >= 0; --k1) {
@@ -122,178 +140,88 @@ inline double block_factor(int Y1, int Y2, int d1, int d2,
                            W0, admissible);
 }
 
-// -------- Prequential AV-logrank: smoothed-MLE helpers ---------------------
+// -------- Prequential AV-logrank: smoothed MLE ----------------------------
 //
 // theta = alpha_2 / alpha_1 throughout, which is also the convention of
 // ter Schure et al. (2024).
 //
-// Cox partial log-likelihood at hazard ratio theta, summed over the
-// distinct event times k_start, ..., k - 1 (k_start > 0 for an estimate
-// from the events after an onset). With d1[i], d2[i] events at risk sets
-// Y1[i], Y2[i] and p(theta; g, Y1, Y2) = theta^g / (Y1 + theta * Y2),
-// tied events enter through the Breslow form
-//     sum_i [d2_i * log(theta) - (d1_i + d2_i) * log(Y1_i + theta * Y2_i)],
-// which is the exact partial likelihood when there are no ties.
+// The plug-in maximises over u = log(theta) in [-6, 6]
+//     g(u) = log prior(theta) + partial log-likelihood(theta),
+// with the Cox partial log-likelihood summed over the distinct event times
+// k_start, ..., k - 1 (k_start > 0 for an estimate from the events after an
+// onset). Tied events enter through the Breslow form
+//     sum_i [d2_i * u - (d1_i + d2_i) * log(Y1_i + theta * Y2_i)],
+// which is the exact partial likelihood when there are no ties. The
+// smoothing prior is eq. (3.7) of ter Schure et al. (2024),
+//     u - log(yA0 + 1 + theta (yB0 + 1)) - log(yA0 + theta (yB0 + 1)),
+// with yA0, yB0 the risk sets at the first event time from the onset on.
+//
+// Every log term has the form -n log(A + theta B), whose derivatives in u
+// are -n p and -n p (1 - p) with p = theta B / (A + theta B). So g is
+// strictly concave in u (the prior term with A = yA0 + 1 > 0 has
+// 0 < p < 1), and the maximiser is found by Newton's method, safeguarded by
+// bisection on a bracket of the sign of g'. Each evaluation needs no log.
+// Warm-started at the estimate of the previous event time, it typically
+// converges in two or three evaluations.
 
-inline double partial_loglik_preq(double theta, int k_start, int k,
-                                  const IntegerVector& d1,
-                                  const IntegerVector& d2,
-                                  const IntegerVector& Y1,
-                                  const IntegerVector& Y2) {
-    double s = 0.0;
-    const double lt = std::log(theta);
+// g'(u) and g''(u); the past events are k_start, ..., k - 1, and sum_d2 is
+// the number of group-2 events among them.
+inline void preq_derivs(double u, int k_start, int k,
+                        const int* d1, const int* d2,
+                        const int* Y1, const int* Y2,
+                        int yA0, int yB0, double sum_d2,
+                        double& g1, double& g2) {
+    const double theta = std::exp(u);
+    const double b0 = theta * (yB0 + 1.0);
+    const double q1 = b0 / (yA0 + 1.0 + b0);
+    const double q2 = b0 / (yA0 + b0);
+    double s1 = 0.0, s2 = 0.0;
     for (int i = k_start; i < k; ++i) {
-        s += d2[i] * lt
-           - (d1[i] + d2[i]) * std::log(static_cast<double>(Y1[i]) + theta * Y2[i]);
+        const double tb = theta * Y2[i];
+        const double p  = tb / (Y1[i] + tb);
+        const double n  = d1[i] + d2[i];
+        s1 += n * p;
+        s2 += n * p * (1.0 - p);
     }
-    return s;
+    g1 = 1.0 + sum_d2 - q1 - q2 - s1;
+    g2 = -(q1 * (1.0 - q1) + q2 * (1.0 - q2) + s2);
 }
 
-// Smoothing-prior log-factor from eq. (3.7) of ter Schure et al. (2024).
-// yA0, yB0 are the initial risk-set sizes: the risk sets at the first event
-// time, or at the first event time after the onset.
-inline double log_smoothing_prior_preq(double theta, int yA0, int yB0) {
-    return std::log(theta)
-         - std::log(static_cast<double>(yA0) + 1.0 + theta * (yB0 + 1.0))
-         - std::log(static_cast<double>(yA0) + theta * (yB0 + 1.0));
-}
-
-// Brent's method for minimising a 1D function on [ax, bx].
-//
-// Algorithm reference: R. P. Brent (1973), Algorithms for Minimization
-// Without Derivatives, Chapter 5. The algorithm itself is in the public
-// domain; this is a clean reimplementation following the textbook
-// description and not a port of any existing GPL-licensed code.
-//
-// Maintains three candidate points x (best), w (second best), v (third)
-// inside the bracket [a, b]. At each step it tries a parabolic
-// interpolation through (v, w, x) and accepts the proposed step only if
-// it stays comfortably inside the bracket and is no larger than half
-// the step taken two iterations ago; otherwise it falls back to a
-// golden-section step. Convergence is super-linear near a smooth
-// concave optimum (~6-10 iterations) and never worse than golden
-// section in the worst case.
-inline double brent_min(double ax, double bx,
-                        double (*f)(double, void*),
-                        void* info, double tol) {
-    const double C = 0.5 * (3.0 - std::sqrt(5.0));   // ~ 0.381966
-    const double sqrt_eps =
-        std::sqrt(std::numeric_limits<double>::epsilon());
-
-    double a = ax, b = bx;
-    double x = a + C * (b - a);
-    double w = x, v = x;
-    double fx = f(x, info), fw = fx, fv = fx;
-    double d = 0.0, e = 0.0;  // current step, step two iterations ago
-
-    const int max_iter = 100;
-    for (int iter = 0; iter < max_iter; ++iter) {
-        const double xm   = 0.5 * (a + b);
-        const double tol1 = tol * std::abs(x) + sqrt_eps;
-        const double tol2 = 2.0 * tol1;
-
-        // Brent's bracket-shrink convergence test.
-        if (std::abs(x - xm) <= tol2 - 0.5 * (b - a)) {
-            return x;
-        }
-
-        if (std::abs(e) > tol1) {
-            // Try a parabola through (v, fv), (w, fw), (x, fx). The
-            // step from x is d = p / q after the sign normalisation
-            // that makes q > 0.
-            double r = (x - w) * (fx - fv);
-            double q = (x - v) * (fx - fw);
-            double p = (x - v) * q - (x - w) * r;
-            q = 2.0 * (q - r);
-            if (q > 0.0) p = -p;
-            else         q = -q;
-
-            const double etemp = e;
-            e = d;
-
-            // Acceptance: step must be smaller than half the
-            // step-two-back and must keep u inside (a, b).
-            if (std::abs(p) >= std::abs(0.5 * q * etemp) ||
-                p <= q * (a - x) ||
-                p >= q * (b - x)) {
-                e = (x >= xm) ? (a - x) : (b - x);
-                d = C * e;
-            } else {
-                d = p / q;
-                const double u_proposed = x + d;
-                if (u_proposed - a < tol2 || b - u_proposed < tol2) {
-                    d = (xm - x >= 0.0) ? tol1 : -tol1;
-                }
-            }
-        } else {
-            // No useful history: golden section.
-            e = (x >= xm) ? (a - x) : (b - x);
-            d = C * e;
-        }
-
-        // Ensure |step| >= tol1 so we don't stall against the tolerance.
-        const double u = (std::abs(d) >= tol1)
-            ? (x + d)
-            : (d > 0.0 ? x + tol1 : x - tol1);
-        const double fu = f(u, info);
-
-        // Update bracket and {x, w, v} according to fu vs fx.
-        if (fu <= fx) {
-            if (u >= x) a = x; else b = x;
-            v = w;  fv = fw;
-            w = x;  fw = fx;
-            x = u;  fx = fu;
-        } else {
-            if (u < x) a = u; else b = u;
-            if (fu <= fw || w == x) {
-                v = w;  fv = fw;
-                w = u;  fw = fu;
-            } else if (fu <= fv || v == x || v == w) {
-                v = u;  fv = fu;
-            }
-        }
-    }
-
-    // Fall-through (smooth concave objectives never reach here at
-    // tol = 1.22e-4 -- guards against pathological inputs).
-    return x;
-}
-
-// Packed pointer-bundle handed to brent_min's objective callback.
-struct MlePrequentialData {
-    int k_start;
-    int k;
-    IntegerVector const* d1;
-    IntegerVector const* d2;
-    IntegerVector const* Y1;
-    IntegerVector const* Y2;
-    int yA0;
-    int yB0;
-};
-
-// Brent minimises, so we return the *negated* log-likelihood.
-inline double neg_mle_objective_preq(double log_theta, void* info) {
-    MlePrequentialData const* d =
-        static_cast<MlePrequentialData const*>(info);
-    const double theta = std::exp(log_theta);
-    return -(log_smoothing_prior_preq(theta, d->yA0, d->yB0)
-           + partial_loglik_preq(theta, d->k_start, d->k,
-                                 *(d->d1), *(d->d2), *(d->Y1), *(d->Y2)));
-}
-
-// Maximise (smoothing prior + partial log-likelihood) over log(theta)
-// on [-6, 6] using our own Brent's method. The default tolerance
-// matches R's optimize() default, .Machine$double.eps^0.25 ~= 1.22e-4.
+// Maximiser of g over [-6, 6], started at u0.
 inline double smoothed_mle_log_theta(int k_start, int k,
-                                     IntegerVector const& d1,
-                                     IntegerVector const& d2,
-                                     IntegerVector const& Y1,
-                                     IntegerVector const& Y2,
-                                     int yA0, int yB0,
-                                     double tol = 1.22e-4) {
-    MlePrequentialData data{k_start, k, &d1, &d2, &Y1, &Y2, yA0, yB0};
-    return brent_min(-6.0, 6.0,
-                     &neg_mle_objective_preq, &data, tol);
+                                     const int* d1, const int* d2,
+                                     const int* Y1, const int* Y2,
+                                     int yA0, int yB0, double sum_d2,
+                                     double u0) {
+    const double lo_bound = -6.0, hi_bound = 6.0;
+    const double tol = 1e-10;
+    double lo = lo_bound, hi = hi_bound;
+    double u = std::min(std::max(u0, lo_bound), hi_bound);
+
+    for (int iter = 0; iter < 200; ++iter) {
+        double g1, g2;
+        preq_derivs(u, k_start, k, d1, d2, Y1, Y2, yA0, yB0, sum_d2, g1, g2);
+        if (g1 == 0.0) return u;
+        // Concavity: the maximiser lies above u when g'(u) > 0.
+        if (g1 > 0.0) {
+            if (u >= hi_bound) return hi_bound;
+            lo = u;
+        } else {
+            if (u <= lo_bound) return lo_bound;
+            hi = u;
+        }
+        double u_new = (g2 < 0.0) ? u - g1 / g2 : 0.5 * (lo + hi);
+        if (!(u_new > lo && u_new < hi)) {
+            // Outside the bracket: try the domain boundary once if the step
+            // points past it, otherwise bisect.
+            if (u_new >= hi && hi == hi_bound && u != hi_bound)      u_new = hi_bound;
+            else if (u_new <= lo && lo == lo_bound && u != lo_bound) u_new = lo_bound;
+            else                                                     u_new = 0.5 * (lo + hi);
+        }
+        if (std::abs(u_new - u) < tol || hi - lo < tol) return u_new;
+        u = u_new;
+    }
+    return u;
 }
 
 // -------- Time-varying prequential (TVP) estimator --------------------
@@ -351,17 +279,19 @@ struct TvpState {
 
 // -------- Oracle weights: mixture over components with known theta(t) ------
 //
-// theta is a K x C column-major matrix: theta[k + K * b] is the hazard ratio
-// of component b at the k-th distinct event time. Component b is the oracle
-// e-process at these hazard ratios and w[b] its prior weight. The function
-// writes log sum_b w[b] E_b(t_k) to log_e and the evidence-weighted mean of
-// the component weights at the start of each time to W_mix. R combines
-// chunks of components from these two quantities. If comp_log_e is given,
-// it receives the K x C matrix of the component paths log E_b(t_k).
+// theta_at(k, b) is the hazard ratio of component b at the k-th distinct
+// event time. Component b is the oracle e-process at these hazard ratios and
+// w[b] its prior weight. The function writes log sum_b w[b] E_b(t_k) to
+// log_e and the evidence-weighted mean of the component weights at the start
+// of each time to W_mix. R combines chunks of components from these two
+// quantities. If comp_log_e is given, it receives the K x C matrix of the
+// component paths log E_b(t_k). Returns false, and stops, at the first hazard
+// ratio that is not positive and finite.
 
-void oracle_mixture(int K, int C,
+template <class ThetaAt>
+bool oracle_mixture(int K, int C,
                     const int* Y1, const int* Y2, const int* d1, const int* d2,
-                    const double* theta, const double* w,
+                    ThetaAt theta_at, const double* w,
                     double* log_e, double* W_mix, bool& admissible,
                     double* comp_log_e = nullptr) {
     const double neg_inf = -std::numeric_limits<double>::infinity();
@@ -374,8 +304,9 @@ void oracle_mixture(int K, int C,
 
         double num = 0.0, den = 0.0;
         for (int b = 0; b < C; ++b) {
-            f[b] = block_factor(Y1[k], Y2[k], d1[k], d2[k], false,
-                                theta[static_cast<size_t>(K) * b + k], Wb[b], admissible);
+            const double th = theta_at(k, b);
+            if (!(th > 0.0) || !std::isfinite(th)) return false;
+            f[b] = block_factor(Y1[k], Y2[k], d1[k], d2[k], false, th, Wb[b], admissible);
             if (m > neg_inf) {
                 const double p = std::exp(lw[b] - m);
                 num += p * Wb[b];
@@ -386,10 +317,11 @@ void oracle_mixture(int K, int C,
 
         double m2 = neg_inf;
         for (int b = 0; b < C; ++b) {
-            lw[b] += std::log(f[b]);
+            const double lf = std::log(f[b]);
+            lw[b] += lf;
             m2 = std::max(m2, lw[b]);
             if (comp_log_e != nullptr) {
-                lc[b] += std::log(f[b]);
+                lc[b] += lf;
                 comp_log_e[static_cast<size_t>(K) * b + k] = lc[b];
             }
         }
@@ -399,7 +331,63 @@ void oracle_mixture(int K, int C,
         }
         log_e[k] = m2 > neg_inf ? m2 + std::log(s) : neg_inf;
     }
+    return true;
 }
+
+// R's `^` operator (R_POW in arithmetic.c), so that the built-in hazard
+// ratios below agree with their R definitions to the last bit.
+inline double r_pow(double x, double y) {
+    return y == 2.0 ? x * x : R_pow(x, y);
+}
+
+// Built-in hazard-ratio families of R/hazard_ratios.R, evaluated on the fly
+// instead of through a K x C matrix built in R. The codes match
+// .builtin_hr() in R/weight_oracle.R; P is the C x (number of parameters)
+// matrix of parameter values, columns in the order of the R arguments.
+enum HrFamily {
+    HrPh        = 1,   // hr_ph(t, theta)
+    HrDelayed   = 2,   // hr_delayed(t, t0, theta)
+    HrCrossing  = 3,   // hr_crossing(t, t_star, gamma)
+    HrWaning    = 4,   // hr_waning(t, t1, t2, theta)
+    HrLoglinear = 5    // hr_loglinear(t, beta0, beta1)
+};
+
+struct BuiltinHr {
+    int family;
+    const double* t;
+    const double* P;
+    int C;
+
+    double p(int b, int j) const { return P[static_cast<size_t>(C) * j + b]; }
+
+    double operator()(int k, int b) const {
+        const double tk = t[k];
+        switch (family) {
+        case HrPh:
+            return p(b, 0) + 0.0 * tk;
+        case HrDelayed: {
+            const double ind = (tk >= p(b, 0)) ? 1.0 : 0.0;
+            return 1.0 + ind * (p(b, 1) - 1.0);
+        }
+        case HrCrossing:
+            return r_pow(p(b, 0) / tk, p(b, 1));
+        case HrWaning: {
+            const double t1 = p(b, 0), t2 = p(b, 1), theta = p(b, 2);
+            double om;
+            if (t2 > t1) {
+                om = std::min(1.0, std::max(0.0, (t2 - tk) / (t2 - t1)));
+            } else {
+                om = (tk < t1) ? 1.0 : 0.0;
+            }
+            if (om == 1.0) return theta;   // pow(x, 1) == x
+            return r_pow(theta, om);
+        }
+        case HrLoglinear:
+            return std::exp(p(b, 0) + p(b, 1) * tk);
+        }
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+};
 
 } // namespace
 
@@ -420,24 +408,71 @@ List oracle_mixture_cpp(IntegerVector Y1,
     for (int b = 0; b < C; ++b) {
         if (!(w[b] >= 0.0)) stop("oracle_mixture_cpp: the weights must be nonnegative.");
     }
-    for (R_xlen_t i = 0; i < theta.size(); ++i) {
-        if (!(theta[i] > 0.0) || !std::isfinite(theta[i])) {
-            stop("oracle_mixture_cpp: every hazard ratio must be positive and finite.");
-        }
-    }
 
     NumericVector log_e(K), W_mix(K);
     NumericMatrix comp(keep ? K : 0, keep ? C : 0);
     bool admissible = true;
-    oracle_mixture(K, C, Y1.begin(), Y2.begin(), d1.begin(), d2.begin(),
-                   theta.begin(), w.begin(), log_e.begin(), W_mix.begin(), admissible,
-                   keep ? comp.begin() : nullptr);
+    const double* th = theta.begin();
+    const bool ok = oracle_mixture(
+        K, C, Y1.begin(), Y2.begin(), d1.begin(), d2.begin(),
+        [=](int k, int b) { return th[static_cast<size_t>(K) * b + k]; },
+        w.begin(), log_e.begin(), W_mix.begin(), admissible,
+        keep ? comp.begin() : nullptr);
+    if (!ok) stop("oracle_mixture_cpp: every hazard ratio must be positive and finite.");
 
     return List::create(
         _["log_e"]      = log_e,
         _["W"]          = W_mix,
         _["admissible"] = admissible,
         _["components"] = comp
+    );
+}
+
+// The same for a built-in hazard-ratio family (see HrFamily), with the
+// parameters of the C components as the rows of P. `ok` is FALSE when some
+// hazard ratio is not positive and finite; R then reports the error.
+// [[Rcpp::export]]
+List oracle_mixture_builtin_cpp(IntegerVector Y1,
+                                IntegerVector Y2,
+                                IntegerVector d1,
+                                IntegerVector d2,
+                                NumericVector t,
+                                int family,
+                                NumericMatrix P,
+                                NumericVector w,
+                                bool keep = false) {
+    const int K = Y1.size();
+    const int C = P.nrow();
+    if (Y2.size() != K || d1.size() != K || d2.size() != K || t.size() != K) {
+        stop("oracle_mixture_builtin_cpp: Y1, Y2, d1, d2 and t must have the same length.");
+    }
+    if (w.size() != C) stop("oracle_mixture_builtin_cpp: `w` needs one weight per row of `P`.");
+    for (int b = 0; b < C; ++b) {
+        if (!(w[b] >= 0.0)) stop("oracle_mixture_builtin_cpp: the weights must be nonnegative.");
+    }
+    static const int n_par[] = {0, 1, 2, 2, 3, 2};
+    if (family < HrPh || family > HrLoglinear) {
+        stop("oracle_mixture_builtin_cpp: unknown hazard-ratio family.");
+    }
+    if (P.ncol() != n_par[family]) {
+        stop("oracle_mixture_builtin_cpp: `P` has the wrong number of parameters.");
+    }
+
+    NumericVector log_e(K), W_mix(K);
+    NumericMatrix comp(keep ? K : 0, keep ? C : 0);
+    bool admissible = true;
+    const bool ok = oracle_mixture(
+        K, C, Y1.begin(), Y2.begin(), d1.begin(), d2.begin(),
+        BuiltinHr{family, t.begin(), P.begin(), C},
+        w.begin(), log_e.begin(), W_mix.begin(), admissible,
+        keep ? comp.begin() : nullptr);
+
+    return List::create(
+        _["log_e"]      = log_e,
+        _["W"]          = W_mix,
+        _["admissible"] = admissible,
+        _["components"] = comp,
+        _["ok"]         = ok
     );
 }
 
@@ -530,6 +565,11 @@ List compute_eprocess_cpp(NumericVector t,
     double log_running = 0.0;
     bool admissible = true;
 
+    // Prequential state: the previous log-estimate (Newton warm start) and
+    // the number of group-2 events from the onset up to the current time.
+    double preq_u = 0.0;
+    double preq_sum_d2 = 0.0;
+
     for (int k = 0; k < K; ++k) {
         const int y1 = Y1[k];
         const int y2 = Y2[k];
@@ -571,11 +611,15 @@ List compute_eprocess_cpp(NumericVector t,
             // within the tie block.
             double theta_k = theta;
             if (is_preq) {
-                theta_k = active
-                    ? clip_theta(std::exp(smoothed_mle_log_theta(k_start, k, d1, d2, Y1, Y2,
-                                                                 yA0, yB0)),
-                                 theta_lo, theta_hi)
-                    : 1.0;
+                if (active) {
+                    preq_u = smoothed_mle_log_theta(k_start, k, d1.begin(), d2.begin(),
+                                                    Y1.begin(), Y2.begin(),
+                                                    yA0, yB0, preq_sum_d2, preq_u);
+                    preq_sum_d2 += n2;   // events at time k enter from time k + 1 on
+                    theta_k = clip_theta(std::exp(preq_u), theta_lo, theta_hi);
+                } else {
+                    theta_k = 1.0;
+                }
                 theta_hat_out[k] = theta_k;
             } else if (weight_kind == WkAvLogrank) {
                 theta_k = active ? clip_theta(theta, theta_lo, theta_hi) : 1.0;

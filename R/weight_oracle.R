@@ -226,10 +226,25 @@ weight_oracle <- function(hr, params = list()) {
   keep       <- B > 1L && B <= getOption("esurvival.max_components", 200L)
   comp       <- list()
 
+  # Built-in hazard-ratio families are evaluated inside C++, without the
+  # K x C matrix of hazard ratios.
+  builtin <- .builtin_hr(w$hr)
+  if (!is.null(builtin)) {
+    t_ev <- as.numeric(events$t)
+    P    <- as.matrix(w$components[builtin$args])
+    storage.mode(P) <- "double"
+  }
+
   for (start in seq(1L, B, by = C)) {
     idx <- start:min(B, start + C - 1L)
-    th  <- .oracle_theta(w, events$t, idx)
-    r   <- oracle_mixture_cpp(Y1, Y2, d1, d2, th, w$weights[idx], keep)
+    r <- if (is.null(builtin)) {
+      oracle_mixture_cpp(Y1, Y2, d1, d2, .oracle_theta(w, events$t, idx),
+                         w$weights[idx], keep)
+    } else {
+      oracle_mixture_builtin_cpp(Y1, Y2, d1, d2, t_ev, builtin$family,
+                                 P[idx, , drop = FALSE], w$weights[idx], keep)
+    }
+    if (isFALSE(r$ok)) .stop_bad_hr(events$t)
     admissible <- admissible && r$admissible
     if (keep) comp[[length(comp) + 1L]] <- r$components
 
@@ -279,13 +294,27 @@ weight_oracle <- function(hr, params = list()) {
     stop("`hr` must return one hazard ratio per time; is it vectorised in all arguments?")
   }
   th <- rep_len(as.numeric(th), K * C)
-  if (any(!is.finite(th)) || any(th <= 0)) {
-    stop("`hr` must give positive, finite hazard ratios at every event time",
-         if (any(t <= 0)) paste0("; there are events at time ", format(min(t)),
-                                 ", where e.g. hr_crossing() is 0 or infinite") else "",
-         ".")
-  }
+  if (any(!is.finite(th)) || any(th <= 0)) .stop_bad_hr(t)
   matrix(th, nrow = K, ncol = C)
+}
+
+.stop_bad_hr <- function(t) {
+  stop("`hr` must give positive, finite hazard ratios at every event time",
+       if (any(t <= 0)) paste0("; there are events at time ", format(min(t)),
+                               ", where e.g. hr_crossing() is 0 or infinite") else "",
+       ".")
+}
+
+# The family code of oracle_mixture_builtin_cpp() and the parameter names in
+# argument order when `hr` is one of the built-in hazard ratios, else NULL.
+# The C++ evaluation follows the R definitions in R/hazard_ratios.R exactly.
+.builtin_hr <- function(hr) {
+  if (identical(hr, hr_ph))        return(list(family = 1L, args = "theta"))
+  if (identical(hr, hr_delayed))   return(list(family = 2L, args = c("t0", "theta")))
+  if (identical(hr, hr_crossing))  return(list(family = 3L, args = c("t_star", "gamma")))
+  if (identical(hr, hr_waning))    return(list(family = 4L, args = c("t1", "t2", "theta")))
+  if (identical(hr, hr_loglinear)) return(list(family = 5L, args = c("beta0", "beta1")))
+  NULL
 }
 
 .log_add <- function(a, b) {

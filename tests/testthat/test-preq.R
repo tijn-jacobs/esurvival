@@ -38,9 +38,9 @@ test_that("prequential C++ kernel matches the R reference", {
     ref <- .preq_eprocess_reference(events)
 
     # Tolerance accommodates the gap between R's Brent (`optimize` default
-    # tol ~ 1.2e-4) and the C++ golden section (tol = 1e-6). Both are
-    # solving the same concave objective; differences are bounded by the
-    # looser of the two stopping criteria.
+    # tol ~ 1.2e-4) and the exact Newton solution in C++. Both maximise the
+    # same concave objective; differences are bounded by optimize()'s
+    # stopping criterion.
     expect_equal(fit_cpp$events$theta_hat, ref$theta_hat, tolerance = 1e-3)
     expect_equal(fit_cpp$events$W,         ref$W,         tolerance = 1e-3)
     expect_equal(fit_cpp$events$e_factor,  ref$factor,    tolerance = 1e-3)

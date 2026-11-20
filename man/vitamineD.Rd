@@ -39,6 +39,7 @@ fit
 
 # Cumulative hazards of death from cancer
 plot(fit, type = "na")
+
 }
 \references{
 Manson, J. E., Cook, N. R., Lee, I.-M., Christen, W., Bassuk, S. S.,

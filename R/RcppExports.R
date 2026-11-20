@@ -5,6 +5,10 @@ oracle_mixture_cpp <- function(Y1, Y2, d1, d2, theta, w, keep = FALSE) {
     .Call(`_esurvival_oracle_mixture_cpp`, Y1, Y2, d1, d2, theta, w, keep)
 }
 
+oracle_mixture_builtin_cpp <- function(Y1, Y2, d1, d2, t, family, P, w, keep = FALSE) {
+    .Call(`_esurvival_oracle_mixture_builtin_cpp`, Y1, Y2, d1, d2, t, family, P, w, keep)
+}
+
 compute_eprocess_cpp <- function(t, Y1, Y2, d1, d2, weight_kind, params) {
     .Call(`_esurvival_compute_eprocess_cpp`, t, Y1, Y2, d1, d2, weight_kind, params)
 }

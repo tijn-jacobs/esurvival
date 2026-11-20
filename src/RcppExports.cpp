@@ -27,6 +27,25 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// oracle_mixture_builtin_cpp
+List oracle_mixture_builtin_cpp(IntegerVector Y1, IntegerVector Y2, IntegerVector d1, IntegerVector d2, NumericVector t, int family, NumericMatrix P, NumericVector w, bool keep);
+RcppExport SEXP _esurvival_oracle_mixture_builtin_cpp(SEXP Y1SEXP, SEXP Y2SEXP, SEXP d1SEXP, SEXP d2SEXP, SEXP tSEXP, SEXP familySEXP, SEXP PSEXP, SEXP wSEXP, SEXP keepSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type Y1(Y1SEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type Y2(Y2SEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type d1(d1SEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type d2(d2SEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type t(tSEXP);
+    Rcpp::traits::input_parameter< int >::type family(familySEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type P(PSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type w(wSEXP);
+    Rcpp::traits::input_parameter< bool >::type keep(keepSEXP);
+    rcpp_result_gen = Rcpp::wrap(oracle_mixture_builtin_cpp(Y1, Y2, d1, d2, t, family, P, w, keep));
+    return rcpp_result_gen;
+END_RCPP
+}
 // compute_eprocess_cpp
 List compute_eprocess_cpp(NumericVector t, IntegerVector Y1, IntegerVector Y2, IntegerVector d1, IntegerVector d2, int weight_kind, List params);
 RcppExport SEXP _esurvival_compute_eprocess_cpp(SEXP tSEXP, SEXP Y1SEXP, SEXP Y2SEXP, SEXP d1SEXP, SEXP d2SEXP, SEXP weight_kindSEXP, SEXP paramsSEXP) {
@@ -62,6 +81,7 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_esurvival_oracle_mixture_cpp", (DL_FUNC) &_esurvival_oracle_mixture_cpp, 7},
+    {"_esurvival_oracle_mixture_builtin_cpp", (DL_FUNC) &_esurvival_oracle_mixture_builtin_cpp, 9},
     {"_esurvival_compute_eprocess_cpp", (DL_FUNC) &_esurvival_compute_eprocess_cpp, 7},
     {"_esurvival_node_eprocess_cpp", (DL_FUNC) &_esurvival_node_eprocess_cpp, 5},
     {NULL, NULL, 0}
