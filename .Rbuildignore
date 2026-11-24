@@ -18,3 +18,4 @@
 ^Meta$
 ^logo-archive$
 ^dev$
+^vignettes/.*_files$
