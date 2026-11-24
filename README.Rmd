@@ -94,6 +94,7 @@ remotes::install_github("tijn-jacobs/esurvival", build_vignettes = TRUE)
 
 The argument `build_vignettes = TRUE` builds the vignette, which you can then
 open with `vignette("two-sample", package = "esurvival")`.
+You can also [read the vignette online](https://tijn-jacobs.github.io/esurvival/articles/two-sample.html).
 
 ## 🚀 Example
 
@@ -151,8 +152,10 @@ synthetic data with `demo("vitamineD", package = "esurvival")`.
 
 ## 📄 Documentation
 
-- `vignette("two-sample")`: a worked tour of the package, from the default test
-  to your own weights
+- [Package website](https://tijn-jacobs.github.io/esurvival/): all help pages,
+  the vignette and the changelog
+- [`vignette("two-sample")`](https://tijn-jacobs.github.io/esurvival/articles/two-sample.html):
+  a worked tour of the package, from the default test to your own weights
 - `?esurvdiff`: the test, its output and the history available to your own weights
 - `?settings`: proportional hazards, delayed, waning and crossing effects
 - `?weights`, `?weight_oracle`, `?priors`, `?hazard_ratios`: weights, mixtures and priors

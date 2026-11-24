@@ -19,6 +19,7 @@ data. Manuscript in preparation.
 Useful links:
 \itemize{
   \item \url{https://github.com/tijn-jacobs/esurvival}
+  \item \url{https://tijn-jacobs.github.io/esurvival/}
   \item Report bugs at \url{https://github.com/tijn-jacobs/esurvival/issues}
 }
 
