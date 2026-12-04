@@ -14,7 +14,8 @@ optional stopping.
 The package implements the methods of:
 
 > *Test martingales for right-censored data*, D. de Roos and T. Jacobs,
-> Manuscript in preparation (2026).
+> Manuscript in preparation (2026). Available at
+> <https://tijn-jacobs.github.io/test-martingales-survival/>.
 
 ## ⭐ The idea
 
@@ -103,7 +104,7 @@ online](https://tijn-jacobs.github.io/esurvival/articles/two-sample.html).
 
 ## 🚀 Example
 
-The package includes `vitamineD`, a synthetic data set modelled on the
+The package includes `vitaminD`, a synthetic data set modelled on the
 VITAL trial of vitamin D supplements. The paper analyses the real VITAL
 data. Its numbers therefore differ from the ones below. We test the
 effect of vitamin D on death from cancer (`status == 1`) and censor
@@ -122,11 +123,11 @@ martingales:
 
 library(esurvival)
 
-vitamin_delayed <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+vitamin_delayed <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD,
                              weight = weight_delayed(t0 = c(2, 3, 4)), alpha = 0.05)
 vitamin_delayed
 #> Two-sample test martingale for survival data
-#> Call: esurvdiff(formula = Surv(time, status == 1) ~ arm, data = vitamineD, 
+#> Call: esurvdiff(formula = Surv(time, status == 1) ~ arm, data = vitaminD, 
 #>           weight = weight_delayed(t0 = c(2, 3, 4)), alpha = 0.05)
 #> 
 #> Groups:
@@ -147,7 +148,7 @@ not reject:
 
 ``` r
 
-logrank <- survival::survdiff(Surv(time, status == 1) ~ arm, data = vitamineD)
+logrank <- survival::survdiff(Surv(time, status == 1) ~ arm, data = vitaminD)
 pchisq(logrank$chisq, df = 1, lower.tail = FALSE)
 #> [1] 0.1222155
 ```
@@ -173,7 +174,7 @@ plot(vitamin_delayed)
 ![](reference/figures/README-testmartingale-1.png)
 
 The analysis of the VITAL data in the paper can be reproduced on these
-synthetic data with `demo("vitamineD", package = "esurvival")`.
+synthetic data with `demo("vitaminD", package = "esurvival")`.
 
 ## 📄 Documentation
 
@@ -194,8 +195,8 @@ synthetic data with `demo("vitamineD", package = "esurvival")`.
 - [`?plot.esurvdiff`](https://tijn-jacobs.github.io/esurvival/reference/plot.esurvdiff.md),
   [`?summary.esurvdiff`](https://tijn-jacobs.github.io/esurvival/reference/summary.esurvdiff.md):
   plots and monitoring summaries
-- `demo("vitamineD", package = "esurvival")`: the data analysis of the
-  paper on the synthetic `vitamineD` data
+- `demo("vitaminD", package = "esurvival")`: the data analysis of the
+  paper on the synthetic `vitaminD` data
 
 ## 🤝 Contributing
 
@@ -213,7 +214,8 @@ If you use `esurvival`, please cite the paper (`citation("esurvival")`):
   title  = {Test martingales for right-censored data},
   author = {de Roos, Dante and Jacobs, Tijn},
   year   = {2026},
-  note   = {Manuscript in preparation}
+  note   = {Manuscript in preparation},
+  url    = {https://tijn-jacobs.github.io/test-martingales-survival/}
 }
 ```
 
@@ -295,7 +297,7 @@ held responsible for them.
 - [`tvp_widths()`](https://tijn-jacobs.github.io/esurvival/reference/tvp_widths.md)
   : Default window widths of the time-varying prequential estimator
 
-- [`vitamineD`](https://tijn-jacobs.github.io/esurvival/reference/vitamineD.md)
+- [`vitaminD`](https://tijn-jacobs.github.io/esurvival/reference/vitaminD.md)
   : Vitamin D trial with death from cancer and from other causes
 
 - [`weight_oracle()`](https://tijn-jacobs.github.io/esurvival/reference/weight_oracle.md)

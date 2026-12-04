@@ -296,16 +296,16 @@ events.
 
 ### 2a. The data
 
-The package includes `vitamineD`, a synthetic trial modelled on the
-VITAL trial of vitamin D supplements (Manson et al., 2019). It has
-25,871 participants with up to six years of follow-up. The column
-`status` is 1 for death from cancer, 2 for death from another cause and
-0 at the end of follow-up. We test the effect on death from cancer and
-censor the deaths from other causes:
+The package includes `vitaminD`, a synthetic trial modelled on the VITAL
+trial of vitamin D supplements (Manson et al., 2019). It has 25,871
+participants with up to six years of follow-up. The column `status` is 1
+for death from cancer, 2 for death from another cause and 0 at the end
+of follow-up. We test the effect on death from cancer and censor the
+deaths from other causes:
 
 ``` r
 
-table(vitamineD$arm, vitamineD$status)
+table(vitaminD$arm, vitaminD$status)
 #>            
 #>                 0     1     2
 #>   placebo   12452   190   302
@@ -317,10 +317,10 @@ cancer in each arm:
 
 ``` r
 
-vitamin_nelson_aalen <- survfit(Surv(time, status == 1) ~ arm, data = vitamineD)
+vitamin_nelson_aalen <- survfit(Surv(time, status == 1) ~ arm, data = vitaminD)
 plot(vitamin_nelson_aalen, fun = "cumhaz", col = c("grey40", "firebrick"), lwd = 2,
      conf.int = FALSE, mark.time = FALSE, xlab = "Time (years)", ylab = "Cumulative hazard")
-legend("topleft", levels(vitamineD$arm), col = c("grey40", "firebrick"), lwd = 2, bty = "n")
+legend("topleft", levels(vitaminD$arm), col = c("grey40", "firebrick"), lwd = 2, bty = "n")
 ```
 
 ![](two-sample_files/figure-html/vd-na-1.png)
@@ -330,10 +330,10 @@ log-rank test does not detect this difference:
 
 ``` r
 
-vitamin_logrank <- survdiff(Surv(time, status == 1) ~ arm, data = vitamineD)
+vitamin_logrank <- survdiff(Surv(time, status == 1) ~ arm, data = vitaminD)
 vitamin_logrank
 #> Call:
-#> survdiff(formula = Surv(time, status == 1) ~ arm, data = vitamineD)
+#> survdiff(formula = Surv(time, status == 1) ~ arm, data = vitaminD)
 #> 
 #>                   N Observed Expected (O-E)^2/E (O-E)^2/V
 #> arm=placebo   12944      190      176      1.19      2.39
@@ -368,18 +368,18 @@ We set its planned length of follow-up at six years:
 ``` r
 
 vitamin_anytime_prequential <-
-  esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+  esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD,
             weight = weight_av_logrank())
 vitamin_tvp <-
-  esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD, L = 6)
+  esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD, L = 6)
 vitamin_delayed <-
-  esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+  esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD,
             weight = weight_delayed(t0 = c(2, 3, 4)))
 vitamin_benefit <-
-  esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+  esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD,
             weight = weight_delayed(t0 = c(2, 3, 4), theta_range = c(0, 1)))
 vitamin_mixture <-
-  esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+  esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD,
             weight = weight_delayed(t0 = c(2, 3, 4), theta = prior_beta(5, 5)))
 
 vitamin_tests <- list("Anytime-valid log-rank, prequential" = vitamin_anytime_prequential,
@@ -428,7 +428,7 @@ the test at yearly looks:
 ``` r
 
 summary(vitamin_delayed, times = 1:6)
-#> Call: esurvdiff(formula = Surv(time, status == 1) ~ arm, data = vitamineD, 
+#> Call: esurvdiff(formula = Surv(time, status == 1) ~ arm, data = vitaminD, 
 #>           weight = weight_delayed(t0 = c(2, 3, 4)))
 #> 
 #> Weight: delayed effect: tvp after 3 onsets in [2, 4]
@@ -488,11 +488,11 @@ smooth_weight  <- weight_oracle(hr_smooth,
                                 params = list(t0    = c(2, 3, 4),
                                               s     = c(0.25, 0.5, 1),
                                               theta = prior_beta(5, 5, n = 10)))
-vitamin_smooth <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+vitamin_smooth <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD,
                             weight = smooth_weight)
 vitamin_smooth
 #> Two-sample test martingale for survival data
-#> Call: esurvdiff(formula = Surv(time, status == 1) ~ arm, data = vitamineD, 
+#> Call: esurvdiff(formula = Surv(time, status == 1) ~ arm, data = vitaminD, 
 #>           weight = smooth_weight)
 #> 
 #> Groups:
@@ -529,7 +529,7 @@ delayed-effect test with the anytime-valid log-rank test:
 ``` r
 
 combined_weight  <- weight_mixture(weight_delayed(t0 = c(2, 3, 4)), weight_av_logrank())
-vitamin_combined <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+vitamin_combined <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD,
                               weight = combined_weight)
 vitamin_combined$p_value
 #> [1] 0.05223406
@@ -560,10 +560,10 @@ oracle weight function for an onset at three years and a hazard ratio of
 own_weight <- function(state) {
   ifelse(state$t < 3, 0, 0.25 * state$Y1 * state$Y2 / (state$Y1 + 0.75 * state$Y2))
 }
-vitamin_own <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+vitamin_own <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD,
                          weight = weight_function(own_weight, label = "onset 3, theta 0.75",
                                                   vectorised = TRUE))
-vitamin_fixed <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+vitamin_fixed <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD,
                            weight = weight_delayed(t0 = 3, theta = 0.75))
 all.equal(vitamin_own$events$e_value, vitamin_fixed$events$e_value)
 #> [1] TRUE
@@ -576,7 +576,7 @@ gives the rules and the full contents of `state`.
 
 ## 4. Competing risks
 
-In `vitamineD` a participant can die from cancer or from another cause.
+In `vitaminD` a participant can die from cancer or from another cause.
 These are competing risks: a death from one cause prevents the death
 from the other. The cause-specific hazard of a cause is the rate of
 deaths from that cause among the participants who are still alive. For a
@@ -611,7 +611,7 @@ argument `cause` selects the causes to test:
 
 ``` r
 
-vitamin <- vitamineD
+vitamin <- vitaminD
 vitamin$event <- factor(vitamin$status, levels = 0:2,
                         labels = c("censored", "cancer", "other"))
 
@@ -774,6 +774,7 @@ plot(opposite_tests[["global"]], type = "na")
 
 De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 data. Manuscript in preparation.
+<https://tijn-jacobs.github.io/test-martingales-survival/>
 
 Manson, J. E., Cook, N. R., Lee, I.-M., Christen, W., Bassuk, S. S.,
 Mora, S., et al. (2019). Vitamin D supplements and prevention of cancer

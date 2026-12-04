@@ -369,7 +369,8 @@ but slow for large simulation studies. A function that does not use
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
-data. Manuscript in preparation.</p>
+data. Manuscript in preparation.
+<a href="https://tijn-jacobs.github.io/test-martingales-survival/" class="external-link">https://tijn-jacobs.github.io/test-martingales-survival/</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -546,7 +547,7 @@ data. Manuscript in preparation.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> p-value              1/sup_t E(t) = 3.206e-06</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Competing risks: death from cancer and death from other causes</span></span></span>
-<span class="r-in"><span><span class="va">vd</span> <span class="op">&lt;-</span> <span class="va">vitamineD</span></span></span>
+<span class="r-in"><span><span class="va">vd</span> <span class="op">&lt;-</span> <span class="va">vitaminD</span></span></span>
 <span class="r-in"><span><span class="va">vd</span><span class="op">$</span><span class="va">event</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">vd</span><span class="op">$</span><span class="va">status</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">2</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"censored"</span>, <span class="st">"cancer"</span>, <span class="st">"other"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># One cause: equal hazards of death from cancer</span></span></span>

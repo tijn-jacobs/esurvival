@@ -47,6 +47,7 @@
 <li>
 <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> state the null hypothesis and the events per cause. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> adds one column per cause. <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> has the new view <code>"causes"</code>, and <code>"na"</code>, <code>"hazard_diff"</code>, <code>"weight"</code> and <code>"theta_hat"</code> show the cause-specific quantities. <code>"km"</code> is not available with competing risks.</li>
 <li>A user weight receives the cause of the current event in <code>state$cause</code>.</li>
+<li>The dataset and its demo are renamed from <code>vitamineD</code> to <code>vitaminD</code>.</li>
 <li>A numeric status with more than two values, such as 0/1/2, is now an error. Before, <code><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv()</a></code> set the third value to missing with a warning and those rows were dropped.</li>
 </ul></div>
     <div class="section level2">
@@ -57,7 +58,7 @@
 <li>Weights: the time-varying prequential (TVP) test (the default), the anytime-valid log-rank test, oracle weights for any hazard-ratio function with mixtures over priors, mixtures of any weights, and weights of your own.</li>
 <li>Ready-made settings for proportional hazards and for delayed, waning and crossing effects.</li>
 <li>Exact handling of tied event times and a fast C++ core.</li>
-<li>The synthetic dataset <code>vitamineD</code> and the vignette <code><a href="../articles/two-sample.html">vignette("two-sample", package = "esurvival")</a></code>.</li>
+<li>The synthetic dataset <code>vitaminD</code> and the vignette <code><a href="../articles/two-sample.html">vignette("two-sample", package = "esurvival")</a></code>.</li>
 </ul></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

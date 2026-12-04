@@ -366,6 +366,7 @@ use `past`, `censored` or `E` can run in C++ through
 
 De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 data. Manuscript in preparation.
+<https://tijn-jacobs.github.io/test-martingales-survival/>
 
 ## See also
 
@@ -545,7 +546,7 @@ esurvdiff(Surv(time, status) ~ arm, data = trial, weight = after_onset(0.5))
 #> p-value              1/sup_t E(t) = 3.206e-06
 
 # Competing risks: death from cancer and death from other causes
-vd <- vitamineD
+vd <- vitaminD
 vd$event <- factor(vd$status, 0:2, c("censored", "cancer", "other"))
 
 # One cause: equal hazards of death from cancer

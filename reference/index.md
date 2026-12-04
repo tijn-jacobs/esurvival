@@ -61,7 +61,7 @@
 - [`tvp_widths()`](https://tijn-jacobs.github.io/esurvival/reference/tvp_widths.md)
   : Default window widths of the time-varying prequential estimator
 
-- [`vitamineD`](https://tijn-jacobs.github.io/esurvival/reference/vitamineD.md)
+- [`vitaminD`](https://tijn-jacobs.github.io/esurvival/reference/vitaminD.md)
   : Vitamin D trial with death from cancer and from other causes
 
 - [`weight_oracle()`](https://tijn-jacobs.github.io/esurvival/reference/weight_oracle.md)

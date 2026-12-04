@@ -13,10 +13,12 @@ Source:
 
 De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 data. Manuscript in preparation.
+https://tijn-jacobs.github.io/test-martingales-survival/
 
     @Unpublished{,
       title = {Test martingales for right-censored data},
       author = {Dante {de Roos} and Tijn Jacobs},
       year = {2026},
       note = {Manuscript in preparation},
+      url = {https://tijn-jacobs.github.io/test-martingales-survival/},
     }
