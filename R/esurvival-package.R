@@ -10,6 +10,7 @@
 #' @references
 #' De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 #'   data. Manuscript in preparation.
+#'   <https://tijn-jacobs.github.io/test-martingales-survival/>
 #'
 #' @keywords internal
 #' @useDynLib esurvival, .registration = TRUE

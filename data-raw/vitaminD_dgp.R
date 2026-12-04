@@ -1,4 +1,4 @@
-# Data-generating process of vitamineD, sourced by data-raw/vitamineD.R.
+# Data-generating process of vitaminD, sourced by data-raw/vitaminD.R.
 # Simulated trial inspired by VITAL (Manson et al., 2019): vitamin D and death from cancer,
 # with death from other causes as a competing risk. Uses published summary numbers only,
 # not the individual trial data.
@@ -33,7 +33,7 @@ r_piecewise <- function(n, rate, breaks, hr) {
 }
 
 # ---- simulate ----
-simulate_vitamineD <- function(seed) {
+simulate_vitaminD <- function(seed) {
   set.seed(seed)
   n        <- n_placebo + n_vitamin
   arm      <- factor(rep(c("placebo", "vitamin D"), c(n_placebo, n_vitamin)),

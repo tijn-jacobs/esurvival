@@ -98,7 +98,7 @@ run_scenarios <- function() {
     medium     = sim(2000, seed = 3),
     ties       = sim(2000, ties = TRUE, seed = 4),
     large      = sim(20000, seed = 5),
-    vitamineD  = esurvival::vitamineD
+    vitaminD  = esurvival::vitaminD
   )
 
   # A copy of hr_waning that is not identical() to it, so that it takes the

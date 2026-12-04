@@ -16,6 +16,7 @@ The weights are described in \link{weights}, \link{settings} and \code{\link[=we
 \references{
 De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 data. Manuscript in preparation.
+\url{https://tijn-jacobs.github.io/test-martingales-survival/}
 }
 \seealso{
 Useful links:

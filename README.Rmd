@@ -32,6 +32,7 @@ The package implements the methods of:
 > _Test martingales for right-censored data_,
 > D. de Roos and T. Jacobs,
 > Manuscript in preparation (2026).
+> Available at <https://tijn-jacobs.github.io/test-martingales-survival/>.
 
 ## ⭐ The idea
 
@@ -100,7 +101,7 @@ You can also [read the vignette online](https://tijn-jacobs.github.io/esurvival/
 
 ## 🚀 Example
 
-The package includes `vitamineD`, a synthetic data set modelled on the VITAL
+The package includes `vitaminD`, a synthetic data set modelled on the VITAL
 trial of vitamin D supplements.
 The paper analyses the real VITAL data. Its numbers therefore differ from the ones
 below.
@@ -118,7 +119,7 @@ It then averages the three test martingales:
 ```{r example}
 library(esurvival)
 
-vitamin_delayed <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+vitamin_delayed <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD,
                              weight = weight_delayed(t0 = c(2, 3, 4)), alpha = 0.05)
 vitamin_delayed
 ```
@@ -130,7 +131,7 @@ This exceeds 1/α = 20. The test therefore rejects, with p-value
 The log-rank test does not reject:
 
 ```{r logrank}
-logrank <- survival::survdiff(Surv(time, status == 1) ~ arm, data = vitamineD)
+logrank <- survival::survdiff(Surv(time, status == 1) ~ arm, data = vitaminD)
 pchisq(logrank$chisq, df = 1, lower.tail = FALSE)
 ```
 
@@ -150,7 +151,7 @@ plot(vitamin_delayed)
 ```
 
 The analysis of the VITAL data in the paper can be reproduced on these
-synthetic data with `demo("vitamineD", package = "esurvival")`.
+synthetic data with `demo("vitaminD", package = "esurvival")`.
 
 ## 📄 Documentation
 
@@ -162,8 +163,8 @@ synthetic data with `demo("vitamineD", package = "esurvival")`.
 - `?settings`: proportional hazards, delayed, waning and crossing effects
 - `?weights`, `?weight_oracle`, `?priors`, `?hazard_ratios`: weights, mixtures and priors
 - `?plot.esurvdiff`, `?summary.esurvdiff`: plots and monitoring summaries
-- `demo("vitamineD", package = "esurvival")`: the data analysis of the paper on
-  the synthetic `vitamineD` data
+- `demo("vitaminD", package = "esurvival")`: the data analysis of the paper on
+  the synthetic `vitaminD` data
 
 ## 🤝 Contributing
 
@@ -181,7 +182,8 @@ If you use `esurvival`, please cite the paper (`citation("esurvival")`):
   title  = {Test martingales for right-censored data},
   author = {de Roos, Dante and Jacobs, Tijn},
   year   = {2026},
-  note   = {Manuscript in preparation}
+  note   = {Manuscript in preparation},
+  url    = {https://tijn-jacobs.github.io/test-martingales-survival/}
 }
 ```
 

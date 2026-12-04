@@ -27,12 +27,12 @@
 #' Manson, J. E., Cook, N. R., Lee, I.-M., Christen, W., Bassuk, S. S.,
 #'   Mora, S., et al. (2019). Vitamin D supplements and prevention of cancer
 #'   and cardiovascular disease. *The New England Journal of Medicine*
-#'   380:33-44. <https://doi.org/10.1056/NEJMoa1809944>
+#'   380:33-44. \doi{10.1056/NEJMoa1809944}
 #'
 #' @examples
-#' table(vitamineD$arm, vitamineD$status)
+#' table(vitaminD$arm, vitaminD$status)
 #'
-#' fit <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitamineD,
+#' fit <- esurvdiff(Surv(time, status == 1) ~ arm, data = vitaminD,
 #'                  weight = weight_delayed(t0 = c(2, 3, 4)))
 #' fit
 #'
@@ -40,11 +40,11 @@
 #' plot(fit, type = "na")
 #'
 #' # The same test, with the status as a factor
-#' vd <- vitamineD
+#' vd <- vitaminD
 #' vd$event <- factor(vd$status, 0:2, c("censored", "cancer", "other"))
 #' esurvdiff(Surv(time, event) ~ arm, data = vd, cause = "cancer",
 #'           weight = weight_delayed(t0 = c(2, 3, 4)))
 #'
-#' @seealso `demo("vitamineD", package = "esurvival")` for the data analysis of
+#' @seealso `demo("vitaminD", package = "esurvival")` for the data analysis of
 #'   De Roos and Jacobs (2026) on these data.
-"vitamineD"
+"vitaminD"

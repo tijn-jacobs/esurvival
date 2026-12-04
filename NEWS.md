@@ -18,6 +18,7 @@ Competing risks (De Roos and Jacobs, 2026, supplement).
   the cause-specific quantities. `"km"` is not available with competing
   risks.
 * A user weight receives the cause of the current event in `state$cause`.
+* The dataset and its demo are renamed from `vitamineD` to `vitaminD`.
 * A numeric status with more than two values, such as 0/1/2, is now an
   error. Before, `Surv()` set the third value to missing with a warning and
   those rows were dropped.
@@ -38,5 +39,5 @@ type I error at every sample size and under continuous monitoring.
 * Ready-made settings for proportional hazards and for delayed, waning and
   crossing effects.
 * Exact handling of tied event times and a fast C++ core.
-* The synthetic dataset `vitamineD` and the vignette
+* The synthetic dataset `vitaminD` and the vignette
   `vignette("two-sample", package = "esurvival")`.

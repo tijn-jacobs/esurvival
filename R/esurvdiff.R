@@ -238,6 +238,7 @@
 #' @references
 #' De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 #'   data. Manuscript in preparation.
+#'   <https://tijn-jacobs.github.io/test-martingales-survival/>
 #'
 #' @examples
 #' # A simulated trial with a delayed effect: hazard 1 in both arms, and 0.4
@@ -287,7 +288,7 @@
 #' esurvdiff(Surv(time, status) ~ arm, data = trial, weight = after_onset(0.5))
 #'
 #' # Competing risks: death from cancer and death from other causes
-#' vd <- vitamineD
+#' vd <- vitaminD
 #' vd$event <- factor(vd$status, 0:2, c("censored", "cancer", "other"))
 #'
 #' # One cause: equal hazards of death from cancer

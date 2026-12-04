@@ -312,7 +312,7 @@ after_onset <- function(t0) function(s) {
 esurvdiff(Surv(time, status) ~ arm, data = trial, weight = after_onset(0.5))
 
 # Competing risks: death from cancer and death from other causes
-vd <- vitamineD
+vd <- vitaminD
 vd$event <- factor(vd$status, 0:2, c("censored", "cancer", "other"))
 
 # One cause: equal hazards of death from cancer
@@ -330,6 +330,7 @@ plot(fit, type = "causes")
 \references{
 De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 data. Manuscript in preparation.
+\url{https://tijn-jacobs.github.io/test-martingales-survival/}
 }
 \seealso{
 \link{weights}, \code{\link[=weight_oracle]{weight_oracle()}}, \code{\link[=weight_mixture]{weight_mixture()}}, \code{\link[=tvp_widths]{tvp_widths()}}

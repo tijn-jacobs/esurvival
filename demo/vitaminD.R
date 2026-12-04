@@ -6,8 +6,8 @@ library(esurvival)
 library(survival)
 
 ## ---- data: group 1 = placebo, group 2 = vitamin D; other deaths censored ----
-d <- data.frame(time = vitamineD$time, status = as.integer(vitamineD$status == 1),
-                arm = vitamineD$arm)
+d <- data.frame(time = vitaminD$time, status = as.integer(vitaminD$status == 1),
+                arm = vitaminD$arm)
 
 ## ---- settings ----
 onsets <- c(2, 3, 4)   # years, uniform mixture
