@@ -26,7 +26,11 @@ components \code{call}, \code{n}, \code{events} (events per group), \code{group_
 \code{weight_label}, \code{alpha}, \code{alpha_specified}, \code{e_supremum}, \code{e_supremum_time}, \code{p_value},
 \code{e_final}, \code{reject}, \code{first_rejection_time}, \code{admissible} and \code{table},
 a data frame with the columns \code{time}, \code{at_risk1}, \code{at_risk2}, \code{events1},
-\code{events2}, \code{e_value}, \code{e_sup}, \code{p_value} and \code{reject}.
+\code{events2}, \code{e_value}, \code{e_sup}, \code{p_value} and \code{reject}. With competing
+risks, the events are those of the tested causes, and the list has the
+component \code{cause}. With several tested causes, \code{table} has a column
+\verb{e_<cause>} for each: the running product of the factors of that cause.
+Their product is \code{e_value}.
 }
 \description{
 Summarises the test martingale at chosen times, as

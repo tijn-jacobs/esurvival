@@ -1,7 +1,7 @@
 Package: esurvival
 Type: Package
 Title: Test Martingales for Right-Censored Data
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: c(
     person("Tijn", "Jacobs", email = "t.jacobs@vu.nl", role = c("aut", "cre")),
     person("Dante", "de Roos", role = "aut"))
@@ -13,7 +13,8 @@ Description: Two-sample tests for right-censored data built from test
     time-varying prequential (TVP) test, oracle weights for
     hazard-ratio families with mixtures over priors, ready-made weights for
     proportional hazards and for delayed, waning and crossing effects, and
-    user-defined weights.
+    user-defined weights. With competing risks, the tests compare the
+    cause-specific hazards of one cause, several causes or all causes.
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true

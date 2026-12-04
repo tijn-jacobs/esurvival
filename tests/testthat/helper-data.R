@@ -73,3 +73,42 @@ safe_test_data_ties <- function() {
   force(theta)
   function(state) (1 - theta) * state$Y1 * state$Y2 / (state$Y1 + theta * state$Y2)
 }
+
+
+# Competing-risks fixture without ties: two arms of 6 subjects, distinct
+# times, two causes "a" and "b". The status is a factor whose first level is
+# censoring.
+#
+#   t   1  2  3  4  5  6  7  8  9 10 11 12
+#  arm  B  A  B  A  B  A  B  A  B  A  B  A
+#  st   b  a  a  b  a  -  -  a  b  b  a  a
+
+cr_test_data <- function() {
+  st <- c("a", "b", "censored", "a", "b", "a",     # arm A
+          "b", "a", "a", "censored", "b", "a")     # arm B
+  data.frame(
+    time  = c(2, 4, 6, 8, 10, 12,
+              1, 3, 5, 7, 9, 11),
+    event = factor(st, levels = c("censored", "a", "b")),
+    arm   = factor(rep(c("A", "B"), each = 6))
+  )
+}
+
+
+# Competing-risks fixture with ties: two arms of 8 subjects. Times 1 and 5
+# have events of both causes, time 1 and 5 have tied events of cause "a" in
+# both arms, and time 3 and 6 have a censoring at an event time.
+#
+#   arm A: t   1  1  2  3  3  5  5  6      arm B: t   1  2  2  3  4  5  5  6
+#          st  a  b  a  -  b  a  a  -             st  a  b  -  a  b  b  a  b
+
+cr_test_data_ties <- function() {
+  st <- c("a", "b", "a", "censored", "b", "a", "a", "censored",   # arm A
+          "a", "b", "censored", "a", "b", "b", "a", "b")          # arm B
+  data.frame(
+    time  = c(1, 1, 2, 3, 3, 5, 5, 6,
+              1, 2, 2, 3, 4, 5, 5, 6),
+    event = factor(st, levels = c("censored", "a", "b")),
+    arm   = factor(rep(c("A", "B"), each = 8))
+  )
+}

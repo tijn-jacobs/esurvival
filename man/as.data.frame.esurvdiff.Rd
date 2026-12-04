@@ -16,11 +16,11 @@
 \value{
 A data frame with the columns of \code{x$events} (\code{t}, \code{Y1}, \code{Y2},
 \code{d1}, \code{d2}, \code{W}, \code{e_factor}, \code{e_value} and, when available,
-\code{theta_hat}), followed by \code{e_sup} and \code{p_value}.
+\code{theta_hat} and \code{cause}), followed by \code{e_sup} and \code{p_value}.
 }
 \description{
-Returns the table \code{events} of the fit, one row per event time (see
-\code{\link[=esurvdiff]{esurvdiff()}}). Two columns are added: \code{e_sup}, the largest value of
+Returns the table \code{events} of the fit, one row per event time, or per
+event time and tested cause with competing risks (see \code{\link[=esurvdiff]{esurvdiff()}}). Two columns are added: \code{e_sup}, the largest value of
 \eqn{E(t)} so far, and the p-value \code{p_value}, equal to \code{1 / e_sup}.
 }
 \seealso{

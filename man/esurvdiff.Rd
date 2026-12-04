@@ -4,12 +4,23 @@
 \alias{esurvdiff}
 \title{Two-sample test with a test martingale}
 \usage{
-esurvdiff(formula, data, subset, na.action, weight = "tvp", ..., alpha = 0.05)
+esurvdiff(
+  formula,
+  data,
+  subset,
+  na.action,
+  weight = "tvp",
+  ...,
+  cause = NULL,
+  alpha = 0.05
+)
 }
 \arguments{
 \item{formula}{\code{Surv(time, status) ~ group}, with a grouping variable that
 takes exactly two values. The first sorted value is group 1 and the
-second is group 2.}
+second is group 2. For competing risks, \code{status} is a factor whose first
+level is censoring and whose other levels are the causes (see the
+section Competing risks).}
 
 \item{data}{Optional data frame in which to evaluate \code{formula}.}
 
@@ -24,7 +35,10 @@ as in \code{\link[survival:survdiff]{survival::survdiff()}}.}
 \code{"tvp"} is the time-varying prequential (TVP) test.
 It needs the planned length of follow-up \code{L} in \code{...}.
 Other choices: the shortcuts \code{"logrank"} and \code{"av_logrank"}, a weight from
-\link{weights}, \link{settings} or \code{\link[=weight_oracle]{weight_oracle()}}, or a function of \code{state}.}
+\link{weights}, \link{settings} or \code{\link[=weight_oracle]{weight_oracle()}}, or a function of \code{state}.
+For competing risks, a single weight is used for every tested cause, each
+with its own estimates. A list of weights, named by the causes, gives
+each cause its own weight.}
 
 \item{...}{Arguments of a shortcut weight:
 \itemize{
@@ -36,6 +50,10 @@ the window widths and the shrinkage constant.
 estimated hazard ratio.
 }
 See \code{\link[=weight_av_logrank]{weight_av_logrank()}} and \code{\link[=weight_tvp]{weight_tvp()}} for details.}
+
+\item{cause}{For competing risks: the causes to test, as names or as
+positions among the causes. The default, also written \code{"all"}, tests all
+causes. It comes after \code{...} and must be named in full.}
 
 \item{alpha}{Significance level. Default \code{0.05}. It comes after \code{...} and
 must be named in full.}
@@ -50,7 +68,10 @@ grouping variable.}
 columns \code{t}, \code{Y1}, \code{Y2}, \code{d1}, \code{d2}, \code{W} (the weight just before
 \code{t}), \code{e_factor} (the factor at \code{t}) and \code{e_value} (\eqn{E(t)}). For an
 oracle weight, with a fixed or an estimated hazard ratio, the column
-\code{theta_hat} holds the hazard ratio of the weight.}
+\code{theta_hat} holds the hazard ratio of the weight. With competing risks
+there is one row per event time and tested cause, in the order of
+processing, and a column \code{cause}; the other columns refer to that
+cause.}
 \item{\code{e_supremum}, \code{e_supremum_time}}{The largest value of \eqn{E(t)},
 including \eqn{E(0) = 1}, and the first time at which it is reached.}
 \item{\code{p_value}}{The p-value \eqn{1 \wedge 1 / \sup_t E(t)}, valid
@@ -62,18 +83,32 @@ independent trials may be multiplied.}
 \item{\code{alpha_specified}}{\code{TRUE} if \code{alpha} was given. Plots then draw
 the line \eqn{1/\alpha}.}
 \item{\code{admissible}}{\code{TRUE} if every factor was nonnegative.}
-\item{\code{weight}, \code{weight_label}}{The weight and its description.}
+\item{\code{weight}, \code{weight_label}}{The weight and its description. With
+several causes, a list of weights named by the causes.}
 \item{\code{censored}}{A data frame with the censoring times \code{t} and their
 \code{group}.}
 \item{\code{components}}{For a mixture with at most 200 components: the
 test martingales of the components (\code{e_value}, one column each), their
-\code{labels} and their \code{prior} weights. \code{NULL} otherwise.}
+\code{labels} and their \code{prior} weights. \code{NULL} otherwise, and with several
+causes.}
+\item{\code{cause}, \code{causes}}{With competing risks: the tested causes, in
+the order of processing, and all causes. \code{NULL} otherwise.}
+\item{\code{per_cause}}{With competing risks: \code{e_value}, a matrix with one
+column per tested cause and the rows of \code{events}, holding the running
+product of the factors of that cause, and \code{weight_label}, the
+description of the weight of each cause. The product of the columns is
+\eqn{E(t)}.}
+\item{\code{competing}}{With competing risks: a data frame with the times
+\code{t}, the \code{group} and the \code{cause} of the events of the causes that are
+not tested.}
 \item{\code{na.action}}{The rows removed for missing values, if any.}
 }
 }
 \description{
 Tests whether two groups of right-censored survival times have the same
-hazard. The test martingale \eqn{E(t)} starts at one and changes at every
+hazard. With competing risks, it tests whether they have the same
+cause-specific hazards, for one cause, several causes or all causes. The
+test martingale \eqn{E(t)} starts at one and changes at every
 event. The test rejects at level \eqn{\alpha} as soon as \eqn{E(t)}
 reaches \eqn{1/\alpha}. The type I error is at most \eqn{\alpha} at every
 sample size, also when the data are inspected after every event.
@@ -119,6 +154,57 @@ exactly. The test stays valid, and the result does not depend on the row
 order of the data. Subjects censored at a tied time stay in the risk set,
 as in the \code{survival} package.
 }
+\section{Competing risks}{
+
+With several causes of failure, give the status as a factor whose first
+level is censoring, as in \code{\link[survival:survfit]{survival::survfit()}}. The cause-specific hazard
+\eqn{\alpha_{j,k}(t)} is the rate of events of cause \eqn{k} in group
+\eqn{j} among the subjects still at risk. For a set \eqn{S} of causes,
+chosen with \code{cause}, the null hypothesis is
+\deqn{H_{0,S}: \alpha_{1,k}(t) = \alpha_{2,k}(t)
+  \quad \textrm{for all } t \textrm{ and all } k \in S.}
+One cause gives the test of that cause, with the hazards of the other
+causes left free. All causes, the default, give the global test: the time
+and the cause of the event have the same distribution in both groups.
+
+Each cause \eqn{k} in \eqn{S} has its own weight \eqn{W_k}. At an event of
+cause \eqn{k}, \eqn{E(t)} is multiplied by \eqn{1 + W_k(t)/Y_1(t)} or
+\eqn{1 - W_k(t)/Y_2(t)}. An event of a cause outside \eqn{S} only removes
+the subject from the risk set. \eqn{E(t)} is therefore the product over
+\eqn{k \in S} of the test martingales of the causes. It is a test
+martingale for \eqn{H_{0,S}} (De Roos and Jacobs, 2026). The oracle weight
+of cause \eqn{k} uses the cause-specific hazard ratio
+\eqn{\theta_k = \alpha_{2,k} / \alpha_{1,k}}, so the estimates and priors
+of a weight refer to \eqn{\theta_k}.
+
+Three remarks on the use:
+\itemize{
+\item \code{cause = k} gives exactly the test of
+\code{Surv(time, status == k)}, in which the events of the other causes are
+censored.
+\item The same weight \eqn{W} for all causes gives the test of the
+all-cause hazards: \verb{Surv(time, status != censoring level)}. Separate
+weights can gain when the causes respond differently to treatment. If
+treatment lowers one cause-specific hazard and raises another, the
+effects cancel in the all-cause test and add up in the global test.
+The price is that every cause is estimated from its own events.
+\item A rejection concerns the cause-specific hazards. It says nothing
+by itself about the cumulative incidence of a cause, which depends on
+the hazards of all causes.
+}
+
+Tied times: events of one cause at the same time are averaged over their
+orders, as above. Subjects who are censored, or who fail from a cause
+outside \eqn{S}, at an event time stay in the risk set at that time. If
+events of two causes in \eqn{S} fall on the same time, the causes are
+processed in the order of \code{cause} (by default the order of the factor
+levels): the events of the first cause have left the risk set of the
+second. The test is valid for every order. The result depends on the order
+only through such times. For this reason the part of one cause in a fit
+with several causes can differ slightly from the fit of that cause alone.
+To test one cause, fit it alone.
+}
+
 \section{Your own weight}{
 
 A function of one argument \code{state} returns the weight. \code{state} is a list
@@ -141,11 +227,20 @@ the columns \code{t} and \code{group}.}
 processed in group 1 and group 2. Zero without ties.}
 \item{\code{k}}{The number of the current step, counting tied events
 separately.}
+\item{\code{cause}}{For competing risks: the cause of the current event.
+\code{NULL} otherwise.}
 }
 At a tied time the function is called once for each combination of
 \code{d1_tie} and \code{d2_tie}. The risk sets, the estimates and \code{k} include the
 tied events already processed. \code{past}, \code{censored} and \code{E} refer to the
 start of the tied time.
+
+With competing risks the function is called for the events of each tested
+cause. The counts and estimates in \code{state} are those of the cause-specific
+counting process of \code{state$cause}: \code{past}, \code{A1_hat}, \code{A2_hat}, \code{d1_tie},
+\code{d2_tie} and \code{k} count the events of that cause only, and \code{censored} holds
+every earlier end of follow-up without such an event. \code{S1_hat}, \code{S2_hat}
+and \code{S_hat} are then not survival probabilities.
 
 Three rules keep the test valid:
 \itemize{
@@ -215,6 +310,21 @@ after_onset <- function(t0) function(s) {
   (1 - th) * s$Y1 * s$Y2 / (s$Y1 + th * s$Y2)
 }
 esurvdiff(Surv(time, status) ~ arm, data = trial, weight = after_onset(0.5))
+
+# Competing risks: death from cancer and death from other causes
+vd <- vitamineD
+vd$event <- factor(vd$status, 0:2, c("censored", "cancer", "other"))
+
+# One cause: equal hazards of death from cancer
+esurvdiff(Surv(time, event) ~ arm, data = vd, cause = "cancer",
+          weight = weight_delayed(t0 = c(2, 3, 4)))
+
+# All causes, each with its own weight
+fit <- esurvdiff(Surv(time, event) ~ arm, data = vd,
+                 weight = list(cancer = weight_delayed(t0 = c(2, 3, 4)),
+                               other  = weight_ph()))
+fit
+plot(fit, type = "causes")
 
 }
 \references{

@@ -8,7 +8,7 @@
 \method{plot}{esurvdiff}(
   x,
   type = c("testmartingale", "km", "na", "hazard_diff", "pvalue", "factor", "weight",
-    "theta_hat", "components"),
+    "theta_hat", "components", "causes"),
   ...
 )
 
@@ -70,7 +70,16 @@ group of the events.
 \item \code{"components"}: the test martingales of the components of a mixture in
 grey, and the mixture in black. Only for mixtures with at most 200
 components.
+\item \code{"causes"}: for competing risks, the running product of the factors of
+each cause, and the test martingale, their product, in black.
 }
+}
+\details{
+For a fit with competing risks (see \code{\link[=esurvdiff]{esurvdiff()}}), \code{"na"},
+\code{"hazard_diff"}, \code{"weight"} and \code{"theta_hat"} show the cause-specific
+quantities, with one line type per tested cause. \code{"km"} is not available,
+because one minus the Kaplan–Meier estimate of one cause is not its
+cumulative incidence.
 }
 \examples{
 # A simulated trial with a delayed effect: hazard 1 in both arms, and 0.4

@@ -18,6 +18,14 @@
 #' * `"components"`: the test martingales of the components of a mixture in
 #'   grey, and the mixture in black. Only for mixtures with at most 200
 #'   components.
+#' * `"causes"`: for competing risks, the running product of the factors of
+#'   each cause, and the test martingale, their product, in black.
+#'
+#' For a fit with competing risks (see [esurvdiff()]), `"na"`,
+#' `"hazard_diff"`, `"weight"` and `"theta_hat"` show the cause-specific
+#' quantities, with one line type per tested cause. `"km"` is not available,
+#' because one minus the Kaplan–Meier estimate of one cause is not its
+#' cumulative incidence.
 #'
 #' @inheritParams print.esurvdiff
 #' @param type The view (see Description). Partial matching is allowed.
@@ -73,11 +81,12 @@
 plot.esurvdiff <- function(x,
                            type = c("testmartingale", "km", "na", "hazard_diff",
                                     "pvalue", "factor", "weight", "theta_hat",
-                                    "components"),
+                                    "components", "causes"),
                            ...) {
   type <- match.arg(type)
   switch(type,
     components  = .plot_components(x, ...),
+    causes      = .plot_causes(x, ...),
     testmartingale = .plot_testmartingale(x, ...),
     km          = .plot_km(x, ...),
     na          = .plot_na(x, ...),
@@ -129,6 +138,12 @@ plot.esurvdiff <- function(x,
                      legend_pos = "below",
                      mark_time  = TRUE,
                      ...) {
+  if (!is.null(x$cause)) {
+    stop("`type = \"km\"` is not available with competing risks: one minus the ",
+         "Kaplan-Meier estimate of one cause is not its cumulative incidence. ",
+         "Use `type = \"na\"` for the cause-specific cumulative hazards, or ",
+         "survival::survfit() for the cumulative incidences.")
+  }
   lev   <- x$group_levels
   if (identical(legend_pos, "below")) {
     op <- .bottom_margin(2L, 2L)
@@ -163,31 +178,74 @@ plot.esurvdiff <- function(x,
                      lwd        = 2,
                      xlab       = "time",
                      ylab       = expression(hat(A)(t)),
-                     main       = "Nelson-Aalen cumulative hazards",
+                     main       = if (is.null(x$cause)) "Nelson-Aalen cumulative hazards"
+                                  else "Cause-specific cumulative hazards",
                      legend_pos = "below",
                      ...) {
   lev   <- x$group_levels
+  evs   <- .cause_events(x)
+  nc    <- length(evs)
   t_max <- max(x$events$t)
+  # One line type per cause, one colour per group.
+  labs  <- if (nc == 1L) lev else paste0(rep(names(evs), each = 2L), ", ", lev)
   if (identical(legend_pos, "below")) {
-    op <- .bottom_margin(2L, 2L)
+    op <- .bottom_margin(2L * nc, 2L)
     on.exit(par(op), add = TRUE)
   }
 
-  # Compute upper y limit from both groups' terminal A.
+  # Compute upper y limit from the terminal A of every group and cause.
   na     <- function(d, Y) cumsum(d / Y)
-  na_max <- max(
-    .group_path(x$events, "d1", "Y1", na)$y,
-    .group_path(x$events, "d2", "Y2", na)$y,
-    0
-  )
+  na_max <- max(0, unlist(lapply(evs, function(ev) {
+    c(.group_path(ev, "d1", "Y1", na)$y, .group_path(ev, "d2", "Y2", na)$y)
+  })))
 
   plot(NA, type = "n", xlim = c(0, t_max), ylim = c(0, na_max * 1.05),
        xlab = xlab, ylab = ylab, main = main, ...)
-  .add_step_path(x$events, "d1", "Y1", t_max, fn = na, start_y = 0,
-                 col = col[1L], lwd = lwd)
-  .add_step_path(x$events, "d2", "Y2", t_max, fn = na, start_y = 0,
-                 col = col[2L], lwd = lwd)
-  .add_legend(legend_pos, lev, col = col, lwd = lwd, ncol = 2L)
+  for (i in seq_len(nc)) {
+    .add_step_path(evs[[i]], "d1", "Y1", t_max, fn = na, start_y = 0,
+                   col = col[1L], lwd = lwd, lty = i)
+    .add_step_path(evs[[i]], "d2", "Y2", t_max, fn = na, start_y = 0,
+                   col = col[2L], lwd = lwd, lty = i)
+  }
+  .add_legend(legend_pos, labs, col = rep(col, nc), lwd = lwd,
+              lty = rep(seq_len(nc), each = 2L), ncol = 2L)
+}
+
+
+# The event table of each tested cause, as a named list. One unnamed table
+# for a fit without competing risks.
+.cause_events <- function(x) {
+  ev <- x$events
+  if (is.null(x$cause)) return(list(ev))
+  lapply(stats::setNames(x$cause, x$cause), function(k) ev[ev$cause == k, , drop = FALSE])
+}
+
+# Step paths of one quantity, one per tested cause, with a line type and a
+# legend entry per cause when there are several. `yfun(ev)` gives the path
+# from the event table of a cause; `origin` is its value at time 0, or NULL
+# if the path starts at the first event.
+.plot_paths <- function(x, yfun, origin = NULL, col, lwd, legend_pos = "below",
+                        xlim = NULL, ylim = NULL, ...) {
+  evs <- .cause_events(x)
+  nc  <- length(evs)
+  P   <- lapply(evs, function(ev) {
+    list(t = c(if (!is.null(origin)) 0, ev$t), y = c(origin, yfun(ev)))
+  })
+  if (is.null(xlim)) xlim <- range(unlist(lapply(P, `[[`, "t")))
+  if (is.null(ylim)) ylim <- range(unlist(lapply(P, `[[`, "y")), finite = TRUE)
+  if (nc > 1L && identical(legend_pos, "below")) {
+    op <- .bottom_margin(nc, .legend_ncol(nc))
+    on.exit(par(op), add = TRUE)
+  }
+  plot(P[[1L]]$t, P[[1L]]$y, type = "s", col = col, lwd = lwd,
+       xlim = xlim, ylim = ylim, ...)
+  for (i in seq_len(nc)[-1L]) {
+    lines(P[[i]]$t, P[[i]]$y, type = "s", col = col, lwd = lwd, lty = i)
+  }
+  if (nc > 1L) {
+    .add_legend(legend_pos, names(evs), col = col, lwd = lwd, lty = seq_len(nc),
+                ncol = .legend_ncol(nc))
+  }
 }
 
 
@@ -202,10 +260,8 @@ plot.esurvdiff <- function(x,
                               ylab = expression(hat(A)[1](t) - hat(A)[2](t)),
                               main = "Cumulative-hazard difference",
                               ...) {
-  ev <- x$events
-  plot(c(0, ev$t), c(0, .hazard_diff(ev)), type = "s",
-       col = col, lwd = lwd,
-       xlab = xlab, ylab = ylab, main = main, ...)
+  .plot_paths(x, .hazard_diff, origin = 0, col = col, lwd = lwd,
+              xlab = xlab, ylab = ylab, main = main, ...)
 }
 
 # Difference of the Nelson-Aalen estimates, group 1 minus group 2, at the
@@ -281,9 +337,8 @@ plot.esurvdiff <- function(x,
                          main = paste0("Predictable weight: ",
                                        x$weight_label),
                          ...) {
-  plot(x$events$t, x$events$W, type = "s",
-       col = col, lwd = lwd,
-       xlab = xlab, ylab = ylab, main = main, ...)
+  .plot_paths(x, function(ev) ev$W, col = col, lwd = lwd,
+              xlab = xlab, ylab = ylab, main = main, ...)
 }
 
 
@@ -304,9 +359,8 @@ plot.esurvdiff <- function(x,
          "`av_logrank` with theta omitted or NULL, `tvp`), oracle weights ",
          "and mixtures of these.")
   }
-  plot(x$events$t, x$events$theta_hat, type = "s",
-       col = col, lwd = lwd,
-       xlab = xlab, ylab = ylab, main = main, ...)
+  .plot_paths(x, function(ev) ev$theta_hat, col = col, lwd = lwd,
+              xlab = xlab, ylab = ylab, main = main, ...)
 }
 
 
@@ -327,11 +381,11 @@ plot.esurvdiff <- function(x,
 # last value out to t_max so that groups visually agree on the x-axis
 # even when one finished its observation early.
 .add_step_path <- function(ev, d_col, y_col, t_max, fn, start_y,
-                           col, lwd) {
+                           col, lwd, lty = 1) {
   p <- .group_path(ev, d_col, y_col, fn)
   if (length(p$t) == 0L) {
     lines(c(0, t_max), c(start_y, start_y),
-          type = "s", col = col, lwd = lwd)
+          type = "s", col = col, lwd = lwd, lty = lty)
     return(invisible(NULL))
   }
   xs <- c(0, p$t)
@@ -340,7 +394,7 @@ plot.esurvdiff <- function(x,
     xs <- c(xs, t_max)
     ys <- c(ys, tail(p$y, 1L))
   }
-  lines(xs, ys, type = "s", col = col, lwd = lwd)
+  lines(xs, ys, type = "s", col = col, lwd = lwd, lty = lty)
 }
 
 
@@ -359,6 +413,11 @@ plot.esurvdiff <- function(x,
                              ...) {
   a <- .plot_alpha(x, alpha, show_threshold)
   comp <- x$components
+  if (length(x$cause) > 1L) {
+    stop("With several causes, the components of a mixture are not stored. Fit one ",
+         "cause with `cause`, or use `type = \"causes\"` for the test martingale ",
+         "of each cause.")
+  }
   if (is.null(comp)) {
     stop("The component test martingales are stored for mixtures from weight_mixture() ",
          "and for oracle mixtures with at most 200 components.")
@@ -384,6 +443,43 @@ plot.esurvdiff <- function(x,
 }
 
 
+# ---------------------------------------------------------------------------
+# Competing risks: the running product of the factors of each cause, with
+# their product, the test martingale, on top.
+# ---------------------------------------------------------------------------
+.plot_causes <- function(x,
+                         col            = NULL,
+                         lwd            = 1.5,
+                         xlab           = "time",
+                         ylab           = "Test martingale",
+                         main           = "Test martingale per cause",
+                         show_threshold = NULL,
+                         alpha          = NULL,
+                         legend_pos     = "below",
+                         ...) {
+  if (is.null(x$per_cause)) {
+    stop("`type = \"causes\"` needs a fit with competing risks: a factor status ",
+         "in Surv(), see the argument `cause` of esurvdiff().")
+  }
+  a    <- .plot_alpha(x, alpha, show_threshold)
+  E    <- x$per_cause$e_value
+  t    <- x$events$t
+  if (is.null(col)) col <- grDevices::hcl.colors(max(ncol(E), 2L), "Dark 3")[seq_len(ncol(E))]
+  labs <- c(colnames(E), "product")
+  if (identical(legend_pos, "below")) {
+    op <- .bottom_margin(length(labs), .legend_ncol(length(labs)))
+    on.exit(par(op), add = TRUE)
+  }
+  matplot(t, E, type = "s", lty = 1, lwd = lwd, col = col, log = "y",
+          ylim = .log_ylim(E, x$events$e_value, if (!is.null(a)) 1 / a),
+          xlab = xlab, ylab = ylab, main = main, ...)
+  lines(t, x$events$e_value, type = "s", lwd = 2.5, col = "black")
+  if (!is.null(a)) abline(h = 1 / a, lty = 2, col = "red")
+  .add_legend(legend_pos, labs, col = c(col, "black"), lwd = c(rep(lwd, ncol(E)), 2.5),
+              ncol = .legend_ncol(length(labs)), cex = 0.8)
+}
+
+
 #' @rdname plot.esurvdiff
 #' @param col,lwd,lty The colour, width and type of the line of `lines()`.
 #' @export
@@ -393,6 +489,10 @@ lines.esurvdiff <- function(x,
                             col = "black", lwd = 2, lty = 1, ...) {
   type <- match.arg(type)
   ev   <- x$events
+  if (length(x$cause) > 1L && type %in% c("weight", "theta_hat", "hazard_diff")) {
+    stop("For a fit with several causes, `lines()` draws the test martingale and ",
+         "the p-value only. Use `plot()` for the other views.")
+  }
   y <- switch(type,
     testmartingale = ev$e_value,
     pvalue      = 1 / .running_sup(ev$e_value),

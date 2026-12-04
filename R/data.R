@@ -7,8 +7,11 @@
 #' In the synthetic data, vitamin D lowers the hazard of death from cancer only
 #' after a few years.
 #'
-#' To analyse death from cancer, censor the deaths from other causes:
-#' `Surv(time, status == 1)`.
+#' Death from cancer and death from another cause are competing risks. To
+#' test the hazard of death from cancer, censor the deaths from other causes,
+#' `Surv(time, status == 1)`, or give the status as a factor and choose the
+#' cause with `cause` in [esurvdiff()]. Both give the same test. With the
+#' factor status, `esurvdiff()` can also test both causes together.
 #'
 #' @format A data frame with 25,871 rows and 3 columns:
 #' \describe{
@@ -35,6 +38,12 @@
 #'
 #' # Cumulative hazards of death from cancer
 #' plot(fit, type = "na")
+#'
+#' # The same test, with the status as a factor
+#' vd <- vitamineD
+#' vd$event <- factor(vd$status, 0:2, c("censored", "cancer", "other"))
+#' esurvdiff(Surv(time, event) ~ arm, data = vd, cause = "cancer",
+#'           weight = weight_delayed(t0 = c(2, 3, 4)))
 #'
 #' @seealso `demo("vitamineD", package = "esurvival")` for the data analysis of
 #'   De Roos and Jacobs (2026) on these data.

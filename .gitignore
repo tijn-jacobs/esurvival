@@ -33,4 +33,5 @@ logo-archive/
 # Knitted vignette figures
 vignettes/*_files/
 vignettes/.build.timestamp
+vignettes/*.knit.md
 docs

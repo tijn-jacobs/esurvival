@@ -18,7 +18,11 @@
 #'   `weight_label`, `alpha`, `alpha_specified`, `e_supremum`, `e_supremum_time`, `p_value`,
 #'   `e_final`, `reject`, `first_rejection_time`, `admissible` and `table`,
 #'   a data frame with the columns `time`, `at_risk1`, `at_risk2`, `events1`,
-#'   `events2`, `e_value`, `e_sup`, `p_value` and `reject`.
+#'   `events2`, `e_value`, `e_sup`, `p_value` and `reject`. With competing
+#'   risks, the events are those of the tested causes, and the list has the
+#'   component `cause`. With several tested causes, `table` has a column
+#'   `e_<cause>` for each: the running product of the factors of that cause.
+#'   Their product is `e_value`.
 #'
 #' @examples
 #' # A simulated trial with a delayed effect: hazard 1 in both arms, and 0.4
@@ -48,7 +52,9 @@ summary.esurvdiff <- function(object, times = NULL, ...) {
   e_sup <- c(1, .running_sup(ev$e_value))[idx + 1L]
 
   # At risk at t: subjects with follow-up time >= t.
-  cens <- object$censored
+  # With competing risks, the events of the causes that are not tested also
+  # end the follow-up.
+  cens <- rbind(object$censored[c("t", "group")], object$competing[c("t", "group")])
   n    <- unname(object$n)
   at_risk <- function(j, d) {
     n_ev   <- c(0, cumsum(d))[findInterval(times, ev$t, left.open = TRUE) + 1L]
@@ -67,6 +73,13 @@ summary.esurvdiff <- function(object, times = NULL, ...) {
     p_value  = 1 / e_sup,
     reject   = e_sup >= 1 / object$alpha
   )
+  # With several causes: the running product of the factors of each cause.
+  if (length(object$cause) > 1L) {
+    pc <- rbind(1, object$per_cause$e_value)[idx + 1L, , drop = FALSE]
+    colnames(pc) <- paste0("e_", make.names(object$cause))
+    at <- match("e_value", names(table))
+    table <- cbind(table[seq_len(at - 1L)], pc, table[at:ncol(table)])
+  }
 
   structure(
     list(
@@ -75,6 +88,7 @@ summary.esurvdiff <- function(object, times = NULL, ...) {
       events               = stats::setNames(c(sum(ev$d1), sum(ev$d2)), object$group_levels),
       group_levels         = object$group_levels,
       weight_label         = object$weight_label,
+      cause                = object$cause,
       alpha                = object$alpha,
       alpha_specified      = isTRUE(object$alpha_specified),
       e_supremum           = object$e_supremum,
@@ -97,13 +111,17 @@ summary.esurvdiff <- function(object, times = NULL, ...) {
 #' @export
 print.summary.esurvdiff <- function(x, digits = max(3L, getOption("digits") - 3L), ...) {
   cat("Call: ", paste(deparse(x$call), collapse = "\n      "), "\n\n", sep = "")
+  if (!is.null(x$cause)) {
+    cat("Null hypothesis: equal cause-specific hazards for ",
+        paste(x$cause, collapse = ", "), "\n", sep = "")
+  }
   cat("Weight: ", x$weight_label, "\n", sep = "")
   lev <- x$group_levels
   cat(sprintf("Group 1: %s (n = %d, %d events)   Group 2: %s (n = %d, %d events)\n\n",
               lev[1L], x$n[[1L]], x$events[[1L]], lev[2L], x$n[[2L]], x$events[[2L]]))
 
   tab <- x$table
-  num <- c("e_value", "e_sup", "p_value")
+  num <- setdiff(names(tab), c("time", "at_risk1", "at_risk2", "events1", "events2", "reject"))
   tab[num] <- lapply(tab[num], signif, digits = digits)
   print(tab, row.names = FALSE)
 
@@ -126,8 +144,8 @@ print.summary.esurvdiff <- function(x, digits = max(3L, getOption("digits") - 3L
 
 #' Event table of an `esurvdiff` fit as a data frame
 #'
-#' Returns the table `events` of the fit, one row per event time (see
-#' [esurvdiff()]). Two columns are added: `e_sup`, the largest value of
+#' Returns the table `events` of the fit, one row per event time, or per
+#' event time and tested cause with competing risks (see [esurvdiff()]). Two columns are added: `e_sup`, the largest value of
 #' \eqn{E(t)} so far, and the p-value `p_value`, equal to `1 / e_sup`.
 #'
 #' @inheritParams print.esurvdiff
@@ -135,7 +153,7 @@ print.summary.esurvdiff <- function(x, digits = max(3L, getOption("digits") - 3L
 #'
 #' @return A data frame with the columns of `x$events` (`t`, `Y1`, `Y2`,
 #'   `d1`, `d2`, `W`, `e_factor`, `e_value` and, when available,
-#'   `theta_hat`), followed by `e_sup` and `p_value`.
+#'   `theta_hat` and `cause`), followed by `e_sup` and `p_value`.
 #'
 #' @seealso [esurvdiff()], [summary.esurvdiff()]
 #' @export
