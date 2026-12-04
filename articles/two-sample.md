@@ -12,9 +12,10 @@ library(survival)
 developed in De Roos and Jacobs (2026). The tests are based on test
 martingales, a special kind of e-process whose value at any stopping
 time is an e-variable. They test the null hypothesis that the two groups
-have the same hazard. The test martingales control the type I error at
-every sample size. This guarantee also holds under continuous monitoring
-and optional stopping.
+have the same hazard. With competing risks, they test the null
+hypothesis that the two groups have the same cause-specific hazards. The
+test martingales control the type I error at every sample size. This
+guarantee also holds under continuous monitoring and optional stopping.
 
 The function `esurvdiff(Surv(time, status) ~ group, data)` is called in
 the same way as
@@ -47,7 +48,9 @@ settings must be specified before the data are seen.
 
 Section 1 compares the main tests under proportional hazards. Section 2
 tests for a delayed effect in a synthetic trial of vitamin D. Section 3
-points to further settings and to weight functions of your own.
+points to further settings and to weight functions of your own. Section
+4 treats competing risks, where the tests compare cause-specific
+hazards.
 
 ## 1. Proportional hazards
 
@@ -571,7 +574,194 @@ every event.
 [`?esurvdiff`](https://tijn-jacobs.github.io/esurvival/reference/esurvdiff.md)
 gives the rules and the full contents of `state`.
 
-In practice:
+## 4. Competing risks
+
+In `vitamineD` a participant can die from cancer or from another cause.
+These are competing risks: a death from one cause prevents the death
+from the other. The cause-specific hazard of a cause is the rate of
+deaths from that cause among the participants who are still alive. For a
+set of causes, the null hypothesis is that the cause-specific hazards of
+these causes are equal in the two groups.
+[`esurvdiff()`](https://tijn-jacobs.github.io/esurvival/reference/esurvdiff.md)
+tests this null hypothesis for one cause, for several causes or for all
+causes (De Roos and Jacobs, 2026).
+
+- One cause: the hazards of the other causes are left free. Section 2
+  tested this null hypothesis for death from cancer.
+- All causes, the global null hypothesis: the time and the cause of
+  death have the same distribution in both groups.
+
+Each tested cause $`k`$ has its own weight function $`W_k`$, which is
+applied at the events of that cause. An event of a cause that is not
+tested only removes the participant from the risk set. The test
+martingale is the product of the test martingales of the tested causes.
+The optimal $`W_k`$ depends on the cause-specific hazard ratio
+$`\theta_k(t)`$, so every weight function of the earlier sections can be
+used for a cause.
+
+A rejection is evidence of a difference in cause-specific hazards. It is
+not by itself evidence about the cumulative incidence of a cause, which
+depends on the hazards of all causes.
+
+### 4a. One cause and all causes
+
+The status is given as a factor whose first level is censoring, as in
+[`survfit()`](https://rdrr.io/pkg/survival/man/survfit.html). The
+argument `cause` selects the causes to test:
+
+``` r
+
+vitamin <- vitamineD
+vitamin$event <- factor(vitamin$status, levels = 0:2,
+                        labels = c("censored", "cancer", "other"))
+
+vitamin_cancer <- esurvdiff(Surv(time, event) ~ arm, data = vitamin, cause = "cancer",
+                            weight = weight_delayed(t0 = c(2, 3, 4)), alpha = 0.05)
+all.equal(vitamin_cancer$events$e_value, vitamin_delayed$events$e_value)
+#> [1] TRUE
+```
+
+With `cause = "cancer"` the test is the test of Section 2, in which the
+deaths from other causes are censored.
+
+Without `cause`, all causes are tested. A single weight function is then
+used for every cause, each with its own estimates. A list named by the
+causes gives each cause its own weight function. We keep the
+delayed-effect test for death from cancer. For death from other causes
+we have no reason to expect a delay, and we use the plug-in test for
+proportional hazards:
+
+``` r
+
+vitamin_global <- esurvdiff(Surv(time, event) ~ arm, data = vitamin,
+                            weight = list(cancer = weight_delayed(t0 = c(2, 3, 4)),
+                                          other  = weight_ph()),
+                            alpha = 0.05)
+vitamin_global
+#> Two-sample test martingale for survival data
+#> Call: esurvdiff(formula = Surv(time, event) ~ arm, data = vitamin, 
+#>           weight = list(cancer = weight_delayed(t0 = c(2, 3, 4)), other = weight_ph()), 
+#>           alpha = 0.05)
+#> 
+#> Null hypothesis: equal cause-specific hazards for cancer, other (all causes)
+#> 
+#> Groups:
+#>                            N   cancer    other
+#>   placebo              12944      190      302
+#>   vitamin D            12927      161      303
+#> Total events: 956 at 775 distinct times
+#> Weights:
+#>   cancer  delayed effect: tvp after 3 onsets in [2, 4]
+#>   other   tvp (h = Inf)
+#> 
+#> Running supremum     sup_t E(t) = 3.038   at t = 4.26
+#> Terminal e-value     E(infinity) = 0.1541
+#> p-value              1/sup_t E(t) = 0.3291
+```
+
+`plot(type = "causes")` shows the contribution of each cause and their
+product, the test martingale:
+
+``` r
+
+plot(vitamin_global, type = "causes")
+```
+
+![](two-sample_files/figure-html/cr-causes-1.png)
+
+The global test does not reject, although the test for death from cancer
+does. In these data vitamin D has no effect on death from other causes.
+The test martingale of that cause therefore tends to decrease, and it
+pulls the product down: it ends at 0.058. Testing more causes costs
+power when some of them carry no effect. Which causes to test is a
+choice for the protocol.
+
+At a time with deaths from both causes, the causes are processed in the
+order of `cause`, by default the order of the factor levels. The test is
+valid for every order.
+[`?esurvdiff`](https://tijn-jacobs.github.io/esurvival/reference/esurvdiff.md)
+gives the details.
+
+### 4b. Opposite effects
+
+The global test gains when the causes respond differently to treatment.
+Suppose a treatment lowers the hazard of death from cancer and raises
+the hazard of death from other causes. We simulate such a trial with 400
+participants per arm. The hazard ratio is 0.7 for death from cancer and
+1.5 for death from other causes, and the all-cause hazards of the two
+arms are equal:
+
+``` r
+
+set.seed(2028)
+arm_size <- 400
+arm      <- rep(c("control", "treatment"), each = arm_size)
+cancer_time <- rexp(2 * arm_size, rate = ifelse(arm == "control", 0.50, 0.35))
+other_time  <- rexp(2 * arm_size, rate = ifelse(arm == "control", 0.30, 0.45))
+censor_time <- runif(2 * arm_size, 2, 4)
+event_time  <- pmin(cancer_time, other_time)
+
+opposite <- data.frame(
+  time  = pmin(event_time, censor_time),
+  event = factor(ifelse(censor_time < event_time, "censored",
+                        ifelse(cancer_time < other_time, "cancer", "other")),
+                 levels = c("censored", "cancer", "other")),
+  arm   = arm
+)
+table(opposite$arm, opposite$event)
+#>            
+#>             censored cancer other
+#>   control         56    225   119
+#>   treatment       53    160   187
+```
+
+The test of the all-cause hazards uses the same weight function for the
+deaths from both causes. It is the test of the earlier sections with all
+deaths as events. The global test estimates a hazard ratio for each
+cause:
+
+``` r
+
+opposite_tests <- list(
+  "all-cause"         = esurvdiff(Surv(time, event != "censored") ~ arm, data = opposite,
+                                  weight = weight_ph(), alpha = 0.05),
+  "global"            = esurvdiff(Surv(time, event) ~ arm, data = opposite,
+                                  weight = weight_ph(), alpha = 0.05),
+  "cancer only"       = esurvdiff(Surv(time, event) ~ arm, data = opposite, cause = "cancer",
+                                  weight = weight_ph(), alpha = 0.05),
+  "other causes only" = esurvdiff(Surv(time, event) ~ arm, data = opposite, cause = "other",
+                                  weight = weight_ph(), alpha = 0.05)
+)
+knitr::kable(summarise_tests(opposite_tests), digits = 3)
+```
+
+| test              |    sup_E |  final_E | p_value | rejected |
+|:------------------|---------:|---------:|--------:|:---------|
+| all-cause         |    1.000 |    0.048 |   1.000 | FALSE    |
+| global            | 4976.173 | 2264.027 |   0.000 | TRUE     |
+| cancer only       |  216.759 |   27.007 |   0.005 | TRUE     |
+| other causes only |  101.212 |   83.833 |   0.010 | TRUE     |
+
+``` r
+
+plot_testmartingales(opposite_tests, alpha = 0.05)
+```
+
+![](two-sample_files/figure-html/cr-opposite-1.png)
+
+In the all-cause test the two effects cancel, and its test martingale
+does not grow. The global test collects the evidence of both causes: its
+test martingale is the product of those of the two causes. The
+cause-specific cumulative hazards show the opposite effects:
+
+``` r
+
+plot(opposite_tests[["global"]], type = "na")
+```
+
+![](two-sample_files/figure-html/cr-na-1.png)
+
+## In practice
 
 - Take the weight function and its settings from the protocol: the
   planned length of follow-up `L`, the plausible onsets and the priors.

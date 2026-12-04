@@ -82,6 +82,10 @@ depends only on the hazard ratio θ(t) between the groups. In practice,
   and [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html).
 - Tied event times are handled by averaging over all orders of the tied
   events. This keeps the test valid.
+- Competing risks: with a factor status,
+  `esurvdiff(Surv(time, event) ~ arm, data, cause = )` tests equal
+  cause-specific hazards for one cause, several causes or all causes.
+  Each cause can have its own weight.
 
 ## 📦 Installation
 

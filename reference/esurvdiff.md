@@ -1,15 +1,26 @@
 # Two-sample test with a test martingale
 
 Tests whether two groups of right-censored survival times have the same
-hazard. The test martingale \\E(t)\\ starts at one and changes at every
-event. The test rejects at level \\\alpha\\ as soon as \\E(t)\\ reaches
+hazard. With competing risks, it tests whether they have the same
+cause-specific hazards, for one cause, several causes or all causes. The
+test martingale \\E(t)\\ starts at one and changes at every event. The
+test rejects at level \\\alpha\\ as soon as \\E(t)\\ reaches
 \\1/\alpha\\. The type I error is at most \\\alpha\\ at every sample
 size, also when the data are inspected after every event.
 
 ## Usage
 
 ``` r
-esurvdiff(formula, data, subset, na.action, weight = "tvp", ..., alpha = 0.05)
+esurvdiff(
+  formula,
+  data,
+  subset,
+  na.action,
+  weight = "tvp",
+  ...,
+  cause = NULL,
+  alpha = 0.05
+)
 ```
 
 ## Arguments
@@ -18,7 +29,9 @@ esurvdiff(formula, data, subset, na.action, weight = "tvp", ..., alpha = 0.05)
 
   `Surv(time, status) ~ group`, with a grouping variable that takes
   exactly two values. The first sorted value is group 1 and the second
-  is group 2.
+  is group 2. For competing risks, `status` is a factor whose first
+  level is censoring and whose other levels are the causes (see the
+  section Competing risks).
 
 - data:
 
@@ -46,7 +59,9 @@ esurvdiff(formula, data, subset, na.action, weight = "tvp", ..., alpha = 0.05)
   [settings](https://tijn-jacobs.github.io/esurvival/reference/settings.md)
   or
   [`weight_oracle()`](https://tijn-jacobs.github.io/esurvival/reference/weight_oracle.md),
-  or a function of `state`.
+  or a function of `state`. For competing risks, a single weight is used
+  for every tested cause, each with its own estimates. A list of
+  weights, named by the causes, gives each cause its own weight.
 
 - ...:
 
@@ -66,6 +81,12 @@ esurvdiff(formula, data, subset, na.action, weight = "tvp", ..., alpha = 0.05)
   and
   [`weight_tvp()`](https://tijn-jacobs.github.io/esurvival/reference/weights.md)
   for details.
+
+- cause:
+
+  For competing risks: the causes to test, as names or as positions
+  among the causes. The default, also written `"all"`, tests all causes.
+  It comes after `...` and must be named in full.
 
 - alpha:
 
@@ -90,7 +111,9 @@ An object of class `"esurvdiff"`, a list with the components:
   `Y2`, `d1`, `d2`, `W` (the weight just before `t`), `e_factor` (the
   factor at `t`) and `e_value` (\\E(t)\\). For an oracle weight, with a
   fixed or an estimated hazard ratio, the column `theta_hat` holds the
-  hazard ratio of the weight.
+  hazard ratio of the weight. With competing risks there is one row per
+  event time and tested cause, in the order of processing, and a column
+  `cause`; the other columns refer to that cause.
 
 - `e_supremum`, `e_supremum_time`:
 
@@ -122,7 +145,8 @@ An object of class `"esurvdiff"`, a list with the components:
 
 - `weight`, `weight_label`:
 
-  The weight and its description.
+  The weight and its description. With several causes, a list of weights
+  named by the causes.
 
 - `censored`:
 
@@ -132,7 +156,24 @@ An object of class `"esurvdiff"`, a list with the components:
 
   For a mixture with at most 200 components: the test martingales of the
   components (`e_value`, one column each), their `labels` and their
-  `prior` weights. `NULL` otherwise.
+  `prior` weights. `NULL` otherwise, and with several causes.
+
+- `cause`, `causes`:
+
+  With competing risks: the tested causes, in the order of processing,
+  and all causes. `NULL` otherwise.
+
+- `per_cause`:
+
+  With competing risks: `e_value`, a matrix with one column per tested
+  cause and the rows of `events`, holding the running product of the
+  factors of that cause, and `weight_label`, the description of the
+  weight of each cause. The product of the columns is \\E(t)\\.
+
+- `competing`:
+
+  With competing risks: a data frame with the times `t`, the `group` and
+  the `cause` of the events of the causes that are not tested.
 
 - `na.action`:
 
@@ -180,6 +221,57 @@ the result is averaged over all their orders. A recursion computes this
 average exactly. The test stays valid, and the result does not depend on
 the row order of the data. Subjects censored at a tied time stay in the
 risk set, as in the `survival` package.
+
+## Competing risks
+
+With several causes of failure, give the status as a factor whose first
+level is censoring, as in
+[`survival::survfit()`](https://rdrr.io/pkg/survival/man/survfit.html).
+The cause-specific hazard \\\alpha\_{j,k}(t)\\ is the rate of events of
+cause \\k\\ in group \\j\\ among the subjects still at risk. For a set
+\\S\\ of causes, chosen with `cause`, the null hypothesis is
+\$\$H\_{0,S}: \alpha\_{1,k}(t) = \alpha\_{2,k}(t) \quad \textrm{for all
+} t \textrm{ and all } k \in S.\$\$ One cause gives the test of that
+cause, with the hazards of the other causes left free. All causes, the
+default, give the global test: the time and the cause of the event have
+the same distribution in both groups.
+
+Each cause \\k\\ in \\S\\ has its own weight \\W_k\\. At an event of
+cause \\k\\, \\E(t)\\ is multiplied by \\1 + W_k(t)/Y_1(t)\\ or \\1 -
+W_k(t)/Y_2(t)\\. An event of a cause outside \\S\\ only removes the
+subject from the risk set. \\E(t)\\ is therefore the product over \\k
+\in S\\ of the test martingales of the causes. It is a test martingale
+for \\H\_{0,S}\\ (De Roos and Jacobs, 2026). The oracle weight of cause
+\\k\\ uses the cause-specific hazard ratio \\\theta_k = \alpha\_{2,k} /
+\alpha\_{1,k}\\, so the estimates and priors of a weight refer to
+\\\theta_k\\.
+
+Three remarks on the use:
+
+- `cause = k` gives exactly the test of `Surv(time, status == k)`, in
+  which the events of the other causes are censored.
+
+- The same weight \\W\\ for all causes gives the test of the all-cause
+  hazards: `Surv(time, status != censoring level)`. Separate weights can
+  gain when the causes respond differently to treatment. If treatment
+  lowers one cause-specific hazard and raises another, the effects
+  cancel in the all-cause test and add up in the global test. The price
+  is that every cause is estimated from its own events.
+
+- A rejection concerns the cause-specific hazards. It says nothing by
+  itself about the cumulative incidence of a cause, which depends on the
+  hazards of all causes.
+
+Tied times: events of one cause at the same time are averaged over their
+orders, as above. Subjects who are censored, or who fail from a cause
+outside \\S\\, at an event time stay in the risk set at that time. If
+events of two causes in \\S\\ fall on the same time, the causes are
+processed in the order of `cause` (by default the order of the factor
+levels): the events of the first cause have left the risk set of the
+second. The test is valid for every order. The result depends on the
+order only through such times. For this reason the part of one cause in
+a fit with several causes can differ slightly from the fit of that cause
+alone. To test one cause, fit it alone.
 
 ## Your own weight
 
@@ -230,10 +322,22 @@ with the history before the current event:
 
   The number of the current step, counting tied events separately.
 
+- `cause`:
+
+  For competing risks: the cause of the current event. `NULL` otherwise.
+
 At a tied time the function is called once for each combination of
 `d1_tie` and `d2_tie`. The risk sets, the estimates and `k` include the
 tied events already processed. `past`, `censored` and `E` refer to the
 start of the tied time.
+
+With competing risks the function is called for the events of each
+tested cause. The counts and estimates in `state` are those of the
+cause-specific counting process of `state$cause`: `past`, `A1_hat`,
+`A2_hat`, `d1_tie`, `d2_tie` and `k` count the events of that cause
+only, and `censored` holds every earlier end of follow-up without such
+an event. `S1_hat`, `S2_hat` and `S_hat` are then not survival
+probabilities.
 
 Three rules keep the test valid:
 
@@ -439,4 +543,55 @@ esurvdiff(Surv(time, status) ~ arm, data = trial, weight = after_onset(0.5))
 #> Running supremum     sup_t E(t) = 311933   at t = 1.797
 #> Terminal e-value     E(infinity) = 75079
 #> p-value              1/sup_t E(t) = 3.206e-06
+
+# Competing risks: death from cancer and death from other causes
+vd <- vitamineD
+vd$event <- factor(vd$status, 0:2, c("censored", "cancer", "other"))
+
+# One cause: equal hazards of death from cancer
+esurvdiff(Surv(time, event) ~ arm, data = vd, cause = "cancer",
+          weight = weight_delayed(t0 = c(2, 3, 4)))
+#> Two-sample test martingale for survival data
+#> Call: esurvdiff(formula = Surv(time, event) ~ arm, data = vd, weight = weight_delayed(t0 = c(2, 
+#>           3, 4)), cause = "cancer")
+#> 
+#> Null hypothesis: equal cause-specific hazards for cancer
+#> 
+#> Groups:
+#>                            N   cancer
+#>   placebo              12944      190
+#>   vitamin D            12927      161
+#> Total events: 351 at 325 distinct times
+#> Not tested:   other (605 events)
+#> Weight:       delayed effect: tvp after 3 onsets in [2, 4]
+#> 
+#> Running supremum     sup_t E(t) = 38.16   at t = 4.26
+#> Terminal e-value     E(infinity) = 2.637
+#> p-value              1/sup_t E(t) = 0.02621
+
+# All causes, each with its own weight
+fit <- esurvdiff(Surv(time, event) ~ arm, data = vd,
+                 weight = list(cancer = weight_delayed(t0 = c(2, 3, 4)),
+                               other  = weight_ph()))
+fit
+#> Two-sample test martingale for survival data
+#> Call: esurvdiff(formula = Surv(time, event) ~ arm, data = vd, weight = list(cancer = weight_delayed(t0 = c(2, 
+#>           3, 4)), other = weight_ph()))
+#> 
+#> Null hypothesis: equal cause-specific hazards for cancer, other (all causes)
+#> 
+#> Groups:
+#>                            N   cancer    other
+#>   placebo              12944      190      302
+#>   vitamin D            12927      161      303
+#> Total events: 956 at 775 distinct times
+#> Weights:
+#>   cancer  delayed effect: tvp after 3 onsets in [2, 4]
+#>   other   tvp (h = Inf)
+#> 
+#> Running supremum     sup_t E(t) = 3.038   at t = 4.26
+#> Terminal e-value     E(infinity) = 0.1541
+#> p-value              1/sup_t E(t) = 0.3291
+plot(fit, type = "causes")
+
 ```

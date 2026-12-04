@@ -32,8 +32,14 @@ A data frame with 25,871 rows and 3 columns:
 
 ## Details
 
-To analyse death from cancer, censor the deaths from other causes:
-`Surv(time, status == 1)`.
+Death from cancer and death from another cause are competing risks. To
+test the hazard of death from cancer, censor the deaths from other
+causes, `Surv(time, status == 1)`, or give the status as a factor and
+choose the cause with `cause` in
+[`esurvdiff()`](https://tijn-jacobs.github.io/esurvival/reference/esurvdiff.md).
+Both give the same test. With the factor status,
+[`esurvdiff()`](https://tijn-jacobs.github.io/esurvival/reference/esurvdiff.md)
+can also test both causes together.
 
 ## References
 
@@ -77,4 +83,27 @@ fit
 # Cumulative hazards of death from cancer
 plot(fit, type = "na")
 
+
+# The same test, with the status as a factor
+vd <- vitamineD
+vd$event <- factor(vd$status, 0:2, c("censored", "cancer", "other"))
+esurvdiff(Surv(time, event) ~ arm, data = vd, cause = "cancer",
+          weight = weight_delayed(t0 = c(2, 3, 4)))
+#> Two-sample test martingale for survival data
+#> Call: esurvdiff(formula = Surv(time, event) ~ arm, data = vd, weight = weight_delayed(t0 = c(2, 
+#>           3, 4)), cause = "cancer")
+#> 
+#> Null hypothesis: equal cause-specific hazards for cancer
+#> 
+#> Groups:
+#>                            N   cancer
+#>   placebo              12944      190
+#>   vitamin D            12927      161
+#> Total events: 351 at 325 distinct times
+#> Not tested:   other (605 events)
+#> Weight:       delayed effect: tvp after 3 onsets in [2, 4]
+#> 
+#> Running supremum     sup_t E(t) = 38.16   at t = 4.26
+#> Terminal e-value     E(infinity) = 2.637
+#> p-value              1/sup_t E(t) = 0.02621
 ```

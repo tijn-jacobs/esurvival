@@ -1,5 +1,36 @@
 # Changelog
 
+## esurvival 0.2.0
+
+Competing risks (De Roos and Jacobs, 2026, supplement).
+
+- [`esurvdiff()`](https://tijn-jacobs.github.io/esurvival/reference/esurvdiff.md)
+  accepts a status with several causes, `Surv(time, event)` with `event`
+  a factor whose first level is censoring. It tests the null hypothesis
+  of equal cause-specific hazards for the causes in the new argument
+  `cause`: one cause, several causes or, by default, all causes.
+- Each tested cause has its own weight. A single `weight` is used for
+  every cause, with separate estimates. A list named by the causes gives
+  each cause its own weight. The test martingale is the product over the
+  causes.
+- `cause = k` gives exactly the test of `Surv(time, event == k)`.
+- At a time with events of several tested causes, the causes are
+  processed in the order of `cause`. The test is valid for every order.
+- [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) state the null
+  hypothesis and the events per cause.
+  [`summary()`](https://rdrr.io/r/base/summary.html) adds one column per
+  cause. [`plot()`](https://rdrr.io/r/graphics/plot.default.html) has
+  the new view `"causes"`, and `"na"`, `"hazard_diff"`, `"weight"` and
+  `"theta_hat"` show the cause-specific quantities. `"km"` is not
+  available with competing risks.
+- A user weight receives the cause of the current event in
+  `state$cause`.
+- A numeric status with more than two values, such as 0/1/2, is now an
+  error. Before, [`Surv()`](https://rdrr.io/pkg/survival/man/Surv.html)
+  set the third value to missing with a warning and those rows were
+  dropped.
+
 ## esurvival 0.1.0
 
 First release. The package provides two-sample tests for right-censored

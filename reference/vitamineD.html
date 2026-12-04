@@ -17,7 +17,7 @@ after a few years."><meta property="og:image" content="https://tijn-jacobs.githu
 
     <a class="navbar-brand me-2" href="../index.html">esurvival</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,8 +78,11 @@ death from cancer, <code>2</code> death from another cause.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>To analyse death from cancer, censor the deaths from other causes:
-<code>Surv(time, status == 1)</code>.</p>
+    <p>Death from cancer and death from another cause are competing risks. To
+test the hazard of death from cancer, censor the deaths from other causes,
+<code>Surv(time, status == 1)</code>, or give the status as a factor and choose the
+cause with <code>cause</code> in <code><a href="esurvdiff.html">esurvdiff()</a></code>. Both give the same test. With the
+factor status, <code><a href="esurvdiff.html">esurvdiff()</a></code> can also test both causes together.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -123,6 +126,29 @@ De Roos and Jacobs (2026) on these data.</p></div>
 <span class="r-in"><span><span class="co"># Cumulative hazards of death from cancer</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"na"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="vitamineD-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The same test, with the status as a factor</span></span></span>
+<span class="r-in"><span><span class="va">vd</span> <span class="op">&lt;-</span> <span class="va">vitamineD</span></span></span>
+<span class="r-in"><span><span class="va">vd</span><span class="op">$</span><span class="va">event</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">vd</span><span class="op">$</span><span class="va">status</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">2</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"censored"</span>, <span class="st">"cancer"</span>, <span class="st">"other"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="esurvdiff.html">esurvdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">event</span><span class="op">)</span> <span class="op">~</span> <span class="va">arm</span>, data <span class="op">=</span> <span class="va">vd</span>, cause <span class="op">=</span> <span class="st">"cancer"</span>,</span></span>
+<span class="r-in"><span>          weight <span class="op">=</span> <span class="fu"><a href="settings.html">weight_delayed</a></span><span class="op">(</span>t0 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Two-sample test martingale for survival data</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Call: esurvdiff(formula = Surv(time, event) ~ arm, data = vd, weight = weight_delayed(t0 = c(2, </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           3, 4)), cause = "cancer")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Null hypothesis: equal cause-specific hazards for cancer</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Groups:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                            N   cancer</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   placebo              12944      190</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   vitamin D            12927      161</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Total events: 351 at 325 distinct times</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Not tested:   other (605 events)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Weight:       delayed effect: tvp after 3 onsets in [2, 4]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Running supremum     sup_t E(t) = 38.16   at t = 4.26</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Terminal e-value     E(infinity) = 2.637</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> p-value              1/sup_t E(t) = 0.02621</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

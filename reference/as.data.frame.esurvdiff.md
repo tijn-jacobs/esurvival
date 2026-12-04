@@ -1,6 +1,7 @@
 # Event table of an `esurvdiff` fit as a data frame
 
-Returns the table `events` of the fit, one row per event time (see
+Returns the table `events` of the fit, one row per event time, or per
+event time and tested cause with competing risks (see
 [`esurvdiff()`](https://tijn-jacobs.github.io/esurvival/reference/esurvdiff.md)).
 Two columns are added: `e_sup`, the largest value of \\E(t)\\ so far,
 and the p-value `p_value`, equal to `1 / e_sup`.
@@ -30,8 +31,8 @@ as.data.frame(x, row.names = NULL, optional = FALSE, ...)
 ## Value
 
 A data frame with the columns of `x$events` (`t`, `Y1`, `Y2`, `d1`,
-`d2`, `W`, `e_factor`, `e_value` and, when available, `theta_hat`),
-followed by `e_sup` and `p_value`.
+`d2`, `W`, `e_factor`, `e_value` and, when available, `theta_hat` and
+`cause`), followed by `e_sup` and `p_value`.
 
 ## See also
 

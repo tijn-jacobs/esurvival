@@ -29,6 +29,9 @@ another fit to an existing plot. The views, chosen with `type`:
   grey, and the mixture in black. Only for mixtures with at most 200
   components.
 
+- `"causes"`: for competing risks, the running product of the factors of
+  each cause, and the test martingale, their product, in black.
+
 ## Usage
 
 ``` r
@@ -36,7 +39,7 @@ another fit to an existing plot. The views, chosen with `type`:
 plot(
   x,
   type = c("testmartingale", "km", "na", "hazard_diff", "pvalue", "factor", "weight",
-    "theta_hat", "components"),
+    "theta_hat", "components", "causes"),
   ...
 )
 
@@ -107,6 +110,15 @@ lines(
 ## Value
 
 `x`, invisibly.
+
+## Details
+
+For a fit with competing risks (see
+[`esurvdiff()`](https://tijn-jacobs.github.io/esurvival/reference/esurvdiff.md)),
+`"na"`, `"hazard_diff"`, `"weight"` and `"theta_hat"` show the
+cause-specific quantities, with one line type per tested cause. `"km"`
+is not available, because one minus the Kaplan–Meier estimate of one
+cause is not its cumulative incidence.
 
 ## Examples
 

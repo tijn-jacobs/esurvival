@@ -51,7 +51,11 @@ An object of class `"summary.esurvdiff"`: a list with the components
 `e_supremum_time`, `p_value`, `e_final`, `reject`,
 `first_rejection_time`, `admissible` and `table`, a data frame with the
 columns `time`, `at_risk1`, `at_risk2`, `events1`, `events2`, `e_value`,
-`e_sup`, `p_value` and `reject`.
+`e_sup`, `p_value` and `reject`. With competing risks, the events are
+those of the tested causes, and the list has the component `cause`. With
+several tested causes, `table` has a column `e_<cause>` for each: the
+running product of the factors of that cause. Their product is
+`e_value`.
 
 ## See also
 
