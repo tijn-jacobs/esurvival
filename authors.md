@@ -11,7 +11,7 @@
 Source:
 [`inst/CITATION`](https://github.com/tijn-jacobs/esurvival/blob/main/inst/CITATION)
 
-De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
+de Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
 data. Manuscript in preparation.
 https://tijn-jacobs.github.io/test-martingales-survival/
 
