@@ -14,8 +14,8 @@ optional stopping.
 The package implements the methods of:
 
 > *Test martingales for right-censored data*, D. de Roos and T. Jacobs,
-> Manuscript in preparation (2026). Available at
-> <https://tijn-jacobs.github.io/test-martingales-survival/>.
+> arXiv preprint (2026). Available at
+> <https://arxiv.org/abs/2612.12826>.
 
 ## ⭐ The idea
 
@@ -214,8 +214,8 @@ If you use `esurvival`, please cite the paper (`citation("esurvival")`):
   title  = {Test martingales for right-censored data},
   author = {de Roos, Dante and Jacobs, Tijn},
   year   = {2026},
-  note   = {Manuscript in preparation},
-  url    = {https://tijn-jacobs.github.io/test-martingales-survival/}
+  note   = {arXiv preprint arXiv:2612.12826},
+  url    = {https://arxiv.org/abs/2612.12826}
 }
 ```
 

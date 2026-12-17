@@ -773,8 +773,8 @@ plot(opposite_tests[["global"]], type = "na")
 ## References
 
 De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
-data. Manuscript in preparation.
-<https://tijn-jacobs.github.io/test-martingales-survival/>
+data. arXiv preprint arXiv:2612.12826.
+<https://arxiv.org/abs/2612.12826>
 
 Manson, J. E., Cook, N. R., Lee, I.-M., Christen, W., Bassuk, S. S.,
 Mora, S., et al. (2019). Vitamin D supplements and prevention of cancer
