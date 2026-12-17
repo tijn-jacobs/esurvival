@@ -329,8 +329,8 @@ plot(fit, type = "causes")
 }
 \references{
 De Roos, D. and Jacobs, T. (2026). Test martingales for right-censored
-data. Manuscript in preparation.
-\url{https://tijn-jacobs.github.io/test-martingales-survival/}
+data. arXiv preprint arXiv:2612.12826.
+\url{https://arxiv.org/abs/2612.12826}
 }
 \seealso{
 \link{weights}, \code{\link[=weight_oracle]{weight_oracle()}}, \code{\link[=weight_mixture]{weight_mixture()}}, \code{\link[=tvp_widths]{tvp_widths()}}
